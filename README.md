@@ -19,8 +19,9 @@ cp .env.example .env        # then paste your DeepSeek key into .env
 npm run workflow            
 ```
 
+In the app: choose **Validation** and click **Proceed with the Open Images data in this repository**, or upload
+your own dataset `.zip` for a custom run. Deployment mode always asks for your own `.zip`.
 `Mock (free)` mode runs the whole workflow with no API key; the files and estimates are real.
-Validation mode uses the bundled **OID Rated Image Captions v2** data (`../benchmark data/…`, auto-detected).
 
 ## Two demos
 

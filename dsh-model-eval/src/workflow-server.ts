@@ -37,7 +37,7 @@ function detectDefaultDir(): string {
     resolve(ROOT, 'datasets', 'oid-rated-captions'),
   ]
   for (const d of candidates) if (existsSync(join(d, 'OID-rated-image-captions.v2.train.tsv'))) return d
-  return 'benchmark_samples/caption-quality-mini'
+  return resolve(ROOT, 'benchmark_samples/caption-quality-mini')
 }
 const DEFAULT_DIR = detectDefaultDir()
 
@@ -102,6 +102,7 @@ async function main(): Promise<void> {
 
         if (req.method === 'POST' && url.pathname === '/api/flow/start') {
           const body = await readBody(req)
+          const mode: 'validation' | 'deployment' = body.mode === 'deployment' ? 'deployment' : 'validation'
           let dir: string
           try {
             if (typeof body.zipBase64 === 'string' && body.zipBase64) {
@@ -110,12 +111,14 @@ async function main(): Promise<void> {
               const zipPath = join(DATASETS, `${id}.zip`)
               await writeFile(zipPath, Buffer.from(body.zipBase64, 'base64'))
               dir = await resolveRoot(unzipTo(zipPath, join(DATASETS, id)))
+            } else if (body.useDefault === true) {
+              if (mode === 'deployment') { sendJson(res, 400, { error: 'repository data is only available in validation mode' }); return }
+              dir = DEFAULT_DIR
             } else dir = resolve(ROOT, typeof body.dir === 'string' && body.dir ? body.dir : 'benchmark_samples/caption-quality-mini')
           } catch (e) { sendJson(res, 400, { error: e instanceof Error ? e.message : String(e) }); return }
 
           try { inspectDataset(dir) } catch (e) { sendJson(res, 400, { error: e instanceof Error ? e.message : String(e) }); return }
           const mock = body.mock === true || !hasKey
-          const mode: 'validation' | 'deployment' = body.mode === 'deployment' ? 'deployment' : 'validation'
           const costPerHuman = typeof body.costPerHuman === 'number' && body.costPerHuman > 0 ? body.costPerHuman : undefined
           const costPerAi = typeof body.costPerAi === 'number' && body.costPerAi > 0 ? body.costPerAi : undefined
           const runId = randomUUID()

@@ -267,6 +267,19 @@
   .modeopt .mt { font-weight:750; font-size:14px; }
   .modeopt .md { font-size:11.5px; color:var(--muted); font-weight:400; }
   .modeopt.sel .mt { color:var(--accent); }
+  .data-options { display:grid; grid-template-columns:minmax(260px,.88fr) minmax(320px,1.12fr); gap:12px; align-items:stretch; margin-bottom:10px; }
+  .data-options.deploy { grid-template-columns:1fr; }
+  .repo-option { text-align:left; display:flex; flex-direction:column; justify-content:center; gap:8px; min-height:156px; padding:21px 22px; border:1.5px solid var(--border-strong); border-radius:18px; background:var(--panel); color:var(--ink); cursor:pointer; transition:.15s; }
+  .repo-option:hover { border-color:var(--accent); }
+  .repo-option.sel { border-color:var(--ok); background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 8%,var(--panel)),var(--panel)); box-shadow:0 4px 16px color-mix(in srgb,var(--ok) 18%,transparent); }
+  .repo-option[hidden] { display:none; }
+  .repo-top { display:flex; align-items:flex-start; gap:11px; }
+  .repo-ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex:none; color:#fff; background:var(--ok); font-weight:900; }
+  .repo-title { font-size:17px; font-weight:820; line-height:1.25; letter-spacing:-.01em; }
+  .repo-desc { font-size:13px; line-height:1.45; color:var(--muted); font-weight:500; }
+  .repo-path { display:inline-flex; width:fit-content; max-width:100%; padding:4px 9px; border-radius:8px; background:var(--chip); color:var(--muted); font-size:11.5px; font-weight:750; }
+  .drop.huge.sel { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 6%,var(--panel-2)); }
+  @media (max-width:760px){ .data-options { grid-template-columns:1fr; } }
   .hint { color:var(--muted); background:var(--chip); border:1px solid var(--border); border-radius:12px; padding:12px 15px; margin-bottom:18px; }
   .hint code { background:var(--panel); }
   .hint-title { font-weight:800; font-size:13.5px; color:var(--ink); margin-bottom:7px; }
@@ -535,10 +548,17 @@
 
     <div class="section-label">2 · Add your data</div>
     <div class="deploy-note" id="deployNote" hidden>🚀 <b>Now in deployment mode.</b> Upload <b>your own new evaluation round</b> (.zip) below — HERO will estimate it. This is real deployment, so we don't reuse the provided data.</div>
-    <div class="drop huge" id="dropZip">
-      <span class="drop-ic">⬆</span>
-      <span class="drop-t">Upload your dataset (.zip)</span>
-      <span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>
+    <div class="data-options" id="dataOptions">
+      <button class="repo-option sel" id="repoData" type="button" aria-pressed="true">
+        <span class="repo-top"><span class="repo-ic">✓</span><span class="repo-title">Proceed with the Open Images data in this repository?</span></span>
+        <span class="repo-desc">Use the tracked OID Rated Image Captions benchmark automatically. No zip file needed.</span>
+        <span class="repo-path" id="repoDataPath">Auto-detected from this checkout</span>
+      </button>
+      <div class="drop huge" id="dropZip">
+        <span class="drop-ic">⬆</span>
+        <span class="drop-t">Upload your dataset (.zip)</span>
+        <span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>
+      </div>
     </div>
     <input type="file" id="zip" accept=".zip,application/zip" hidden />
     <div class="hint" id="uploadHint"></div>
@@ -618,7 +638,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let zipB64 = null, runId = null, es = null, curStep = 0;
-let mode = 'validation', awaitingUser = false, running = false, defaultDir = 'benchmark_samples/caption-quality-mini', deployFromValidation = false;
+let mode = 'validation', dataSource = 'repo', awaitingUser = false, running = false, defaultDir = 'benchmark_samples/caption-quality-mini', deployFromValidation = false;
 const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chip = (l) => `<span class="chip">${esc(l)}</span>`;
 const p1 = (e) => (e.estimate*100).toFixed(1) + '%';
@@ -659,19 +679,47 @@ function clearBrewing() { const e = $('brewing'); if (e) e.remove(); }
 
 function updateHint() {
   const h = mode === 'validation'
-    ? { t: '🔬 Validation — we use our provided benchmark', items: [
-        'We run on the provided <b>OID Rated Image Captions</b> benchmark',
+    ? { t: '🔬 Validation — use repo data or upload a zip', items: [
+        'Recommended: proceed with the <b>Open Images data in this repository</b>',
+        'Or upload your own <b>.zip</b> with image–text pairs, AI labels, and human ratings',
         'It has image–text pairs, <b>AI (silver) labels</b>, and <b>human ratings</b>',
-        'A hidden full-rating truth lets you <b>watch HERO land on it</b> (upload a .zip above only to use your own)' ] }
+        'Its hidden full-rating truth lets you <b>watch HERO land on it</b>' ] }
     : { t: '🚀 Deployment — bring your own round', items: [
         'Upload a <b>.zip</b> with your current round: image–text pairs + <b>cheap AI/crowd (silver) labels</b>',
         'Include some <b>historical gold</b> for HERO to calibrate against',
         '<b>No ground truth needed</b> — HERO returns an estimate with a 95% CI' ] };
   $('uploadHint').innerHTML = `<div class="hint-title">${h.t}</div><ul class="hint-ul">${h.items.map(i => `<li>${i}</li>`).join('')}</ul>`;
 }
+function setDataSource(source) {
+  dataSource = source;
+  const showRepo = mode === 'validation';
+  $('dataOptions').classList.toggle('deploy', !showRepo);
+  $('repoData').hidden = !showRepo;
+  $('repoData').classList.toggle('sel', showRepo && dataSource === 'repo');
+  $('repoData').setAttribute('aria-pressed', showRepo && dataSource === 'repo' ? 'true' : 'false');
+  $('dropZip').classList.toggle('sel', dataSource === 'zip');
+}
+function defaultDropHTML() {
+  return `<span class="drop-ic">⬆</span><span class="drop-t">Upload your dataset (.zip)</span><span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>`;
+}
+function resetDropZone() {
+  zipB64 = null;
+  $('zip').value = '';
+  const drop = $('dropZip'); drop.classList.remove('has','flash'); drop.innerHTML = defaultDropHTML();
+}
+function chooseRepoData() {
+  if (mode !== 'validation') return;
+  resetDropZone();
+  setDataSource('repo');
+  $('startErr').textContent = '';
+}
 document.querySelectorAll('.modeopt').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.modeopt').forEach(x => x.classList.remove('sel'));
-  b.classList.add('sel'); mode = b.dataset.mode; updateHint(); posterCard();
+  b.classList.add('sel'); mode = b.dataset.mode;
+  if (mode === 'validation' && !zipB64) setDataSource('repo');
+  else if (mode === 'deployment' && dataSource === 'repo') setDataSource('zip');
+  else setDataSource(dataSource);
+  updateHint(); posterCard();
   deployFromValidation = false; const dn = $('deployNote'); if (dn) dn.hidden = true;
 }));
 
@@ -679,15 +727,19 @@ async function loadConfig() {
   const cfg = await (await fetch('/api/config')).json();
   $('mock').checked = !cfg.hasKey; $('mock').disabled = !cfg.hasKey;
   defaultDir = cfg.defaultDir || defaultDir;
+  $('repoDataPath').textContent = defaultDir.includes('OID-rated-image-caption') ? 'OID Rated Image Captions v2 in this checkout' : 'Repository sample auto-detected';
   $('banner').innerHTML = cfg.hasKey
     ? '🔑 DeepSeek key loaded — real agent run, or toggle <b>Mock</b> for free.'
     : '🧪 No key — <b>mock</b> drives all three agents free; the files and estimates are real.';
+  if (mode === 'validation' && !zipB64) setDataSource('repo');
+  else setDataSource(dataSource);
   updateHint(); resetBodies(); posterCard();
 }
+$('repoData').addEventListener('click', chooseRepoData);
 $('dropZip').addEventListener('click', () => $('zip').click());
 $('zip').addEventListener('change', () => {
   const f = $('zip').files[0]; if (!f) return;
-  const r = new FileReader(); r.onload = () => { zipB64 = r.result.split(',')[1]; $('dropZip').innerHTML = `<span class="drop-ic">✓</span><span class="drop-t">${esc(f.name)}</span><span class="drop-d">Ready — press Start workflow.</span>`; $('dropZip').classList.add('has'); }; r.readAsDataURL(f);
+  const r = new FileReader(); r.onload = () => { zipB64 = r.result.split(',')[1]; setDataSource('zip'); $('startErr').textContent = ''; $('dropZip').innerHTML = `<span class="drop-ic">✓</span><span class="drop-t">${esc(f.name)}</span><span class="drop-d">Ready — press Start workflow.</span>`; $('dropZip').classList.add('has'); }; r.readAsDataURL(f);
 });
 
 /* ── column helpers ── */
@@ -927,11 +979,6 @@ $('posterModal').addEventListener('click', (e) => { if (e.target === $('posterMo
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('posterModal').hidden) closePosterModal(); });
 
 /* ── landing ⇄ workflow views ── */
-function resetDropZone() {
-  zipB64 = null;
-  const drop = $('dropZip'); drop.classList.remove('has');
-  drop.innerHTML = `<span class="drop-ic">⬆</span><span class="drop-t">Upload your dataset (.zip)</span><span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>`;
-}
 function proceedToDeployment() {
   mode = 'deployment';
   document.querySelectorAll('.modeopt').forEach(x => x.classList.toggle('sel', x.dataset.mode === 'deployment'));
@@ -939,6 +986,7 @@ function proceedToDeployment() {
   deployFromValidation = false;    // deployment must use the user's OWN uploaded round — never the old data
   $('startErr').textContent = '';
   resetDropZone();                 // leave the upload blank
+  setDataSource('zip');
   // Back to the landing so they upload their OWN new round before running.
   showLanding();
   $('deployNote').hidden = false;
@@ -1308,8 +1356,13 @@ async function run() {
   if (ch > 0) body.costPerHuman = ch;
   if (ca > 0) body.costPerAi = ca;
   if (zipB64) body.zipBase64 = zipB64;
-  else if (mode === 'deployment' && !deployFromValidation) { $('startErr').textContent = 'Please upload your dataset .zip above for deployment.'; $('run').disabled = false; $('run').textContent = label; return; }
-  else body.dir = defaultDir;
+  else if (mode === 'validation' && dataSource === 'repo') body.useDefault = true;
+  else {
+    $('startErr').innerHTML = mode === 'validation'
+      ? 'Choose <b>Proceed with the Open Images data</b> or upload a dataset <b>.zip</b>.'
+      : 'Please upload your dataset <b>.zip</b> above for deployment.';
+    $('run').disabled = false; $('run').textContent = label; return;
+  }
   deployFromValidation = false;
   let resp, data;
   try { resp = await fetch('/api/flow/start', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) }); data = await resp.json(); }

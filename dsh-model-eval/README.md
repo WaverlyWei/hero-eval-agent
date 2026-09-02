@@ -47,7 +47,7 @@ harness handles auth, image upload (Files API), retries, and streaming. See
 
 ## The agent workflow (Step 1 → Step 2 → Step 3 in one run)
 
-The overall agent chains all three steps. Upload a dataset once; the prep agent inspects, reports, and extracts it, the grilling agent interviews you and writes the protocol, then the HERO agent reveals the method and estimates each model's rate with a confidence interval — one continuous session, three harness agent loops.
+The overall agent chains all three steps. Start with the Open Images data already tracked in this repository, or upload a dataset `.zip`; the prep agent inspects, reports, and extracts it, the grilling agent interviews you and writes the protocol, then the HERO agent reveals the method and estimates each model's rate with a confidence interval — one continuous session, three harness agent loops.
 
 ```
 npm run workflow       # then open http://127.0.0.1:5179
