@@ -16,7 +16,7 @@ The agent walks you through three steps in one run:
 cd dsh-model-eval
 npm install
 cp .env.example .env        # then paste your DeepSeek key into .env
-npm run workflow            # open http://127.0.0.1:5179
+npm run workflow            
 ```
 
 `Mock (free)` mode runs the whole workflow with no API key; the files and estimates are real.
