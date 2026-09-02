@@ -15,7 +15,7 @@ The agent walks you through three steps in one run:
 ```bash
 cd dsh-model-eval
 npm install
-npm run workflow            
+npm run workflow            # opens the workflow UI in your browser
 ```
 
 In the app: choose **Validation** and click **Proceed with the Open Images data in this repository**, or upload

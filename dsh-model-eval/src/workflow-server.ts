@@ -4,7 +4,7 @@
  * reports, and extracts it, then the grilling agent interviews you and writes
  * PROTOCOL.md — all in one continuous session.
  *
- *   npm run workflow      then open http://127.0.0.1:5179
+ *   npm run workflow      opens http://127.0.0.1:5179
  *
  * Both steps are their own harness agent loops (src/flows.ts); this server just
  * sequences them and streams everything to one page.
@@ -12,6 +12,7 @@
 
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { spawn } from 'node:child_process'
 import { readFile, mkdir, writeFile, readdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
@@ -51,6 +52,18 @@ const sendJson = (res: ServerResponse, s: number, b: unknown): void => { res.wri
 const pastedApiKey = (body: Record<string, unknown>): string | undefined => {
   const key = typeof body.apiKey === 'string' ? body.apiKey.trim() : ''
   return key ? key : undefined
+}
+const shouldOpenBrowser = (): boolean => {
+  const optOut = (process.env.HERO_NO_OPEN ?? process.env.NO_OPEN ?? '').toLowerCase()
+  return !process.env.CI && optOut !== '1' && optOut !== 'true'
+}
+const openBrowser = (url: string): void => {
+  if (!shouldOpenBrowser()) return
+  const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open'
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
+  const child = spawn(command, args, { detached: true, stdio: 'ignore' })
+  child.on('error', () => process.stdout.write(`  open manually: ${url}\n`))
+  child.unref()
 }
 
 async function resolveRoot(dir: string): Promise<string> {
@@ -171,8 +184,10 @@ async function main(): Promise<void> {
     })()
   })
   server.listen(PORT, '127.0.0.1', () => {
-    process.stdout.write(`\n  eval-agent workflow UI  →  http://127.0.0.1:${PORT}\n`)
+    const url = `http://127.0.0.1:${PORT}`
+    process.stdout.write(`\n  eval-agent workflow UI  →  ${url}\n`)
     process.stdout.write(hasKey ? '  DeepSeek key: loaded (paste another on the landing page to override, or use Mock)\n\n' : '  paste a DeepSeek key on the landing page, or use Mock for a free run\n\n')
+    openBrowser(url)
   })
 }
 

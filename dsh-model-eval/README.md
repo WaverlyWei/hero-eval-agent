@@ -50,7 +50,7 @@ harness handles auth, image upload (Files API), retries, and streaming. See
 The overall agent chains all three steps. Start with the Open Images data already tracked in this repository, or upload a dataset `.zip`; the prep agent inspects, reports, and extracts it, the grilling agent interviews you and writes the protocol, then the HERO agent reveals the method and estimates each model's rate with a confidence interval — one continuous session, three harness agent loops.
 
 ```
-npm run workflow       # then open http://127.0.0.1:5179
+npm run workflow       # opens http://127.0.0.1:5179
 ```
 
 Paste your DeepSeek API key on the landing page to run the real agents; the app keeps it in memory for that local run and does not write `.env`. Mock mode still runs all three agents for free.
