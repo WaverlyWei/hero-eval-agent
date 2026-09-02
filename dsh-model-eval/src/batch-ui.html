@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Batch Eval Agent</title>
+<style>
+  :root {
+    --bg:#f7f7f8; --panel:#fff; --ink:#1a1a1f; --muted:#6b7280; --border:#e5e7eb;
+    --accent:#4f46e5; --accent-ink:#fff; --chip:#f3f4f6; --tool:#4f46e5; --human:#b45309; --ok:#15803d; --no:#b91c1c;
+    --match:#15803d; --mismatch:#b91c1c; --uncertain:#b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0e0e11; --panel:#17171c; --ink:#e8e8ea; --muted:#9aa0a6; --border:#2a2a31;
+      --accent:#7c72ff; --accent-ink:#0e0e11; --chip:#22222a; --tool:#a5b4fc; --human:#fbbf24; --ok:#4ade80; --no:#f87171;
+      --match:#4ade80; --mismatch:#f87171; --uncertain:#fbbf24; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:24px 20px 64px; }
+  h1 { font-size:20px; margin:0 0 2px; }
+  .sub { color:var(--muted); margin:0 0 16px; font-size:13px; }
+  .banner { font-size:13px; padding:8px 12px; border-radius:8px; margin-bottom:16px; border:1px solid var(--border); background:var(--chip); }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  label { font-weight:600; font-size:13px; }
+  .up { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .drop { border:1.5px dashed var(--border); border-radius:10px; padding:12px 16px; color:var(--muted); cursor:pointer; background:var(--bg); font-size:13px; }
+  .drop.has { border-style:solid; color:var(--ink); }
+  button { font:inherit; font-weight:600; border:1px solid var(--border); border-radius:8px; padding:9px 15px; cursor:pointer; background:var(--panel); color:var(--ink); }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
+  button:disabled { opacity:.5; cursor:default; }
+  .switch { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:13px; }
+  /* scoreboard */
+  .board { position:sticky; top:0; z-index:5; display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+  @media (max-width:640px){ .board { grid-template-columns:repeat(3,1fr); } }
+  .tile { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+  .tile .n { font-size:22px; font-weight:800; }
+  .tile .l { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .tile.human .n { color:var(--human); } .tile.ai .n { color:var(--ok); }
+  /* pairing preview */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .pcard { border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--bg); }
+  .pcard img { width:100%; height:110px; object-fit:cover; display:block; }
+  .pcard .cap { padding:6px 8px; font-size:12px; }
+  /* per-pair run cards */
+  .run { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--bg); }
+  .run h4 { margin:0 0 8px; font-size:14px; display:flex; align-items:center; gap:8px; }
+  .steps { display:flex; flex-direction:column; gap:5px; }
+  .step { font-size:13px; padding:5px 9px; border-radius:7px; border:1px solid var(--border); background:var(--panel); }
+  .step.tool code { color:var(--tool); font-weight:700; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:11px; color:var(--muted); word-break:break-all; }
+  .human { display:flex; gap:14px; align-items:flex-start; padding:12px; border:1px solid var(--human); border-radius:10px; margin-top:8px; background:color-mix(in srgb, var(--human) 8%, var(--bg)); }
+  .human img { width:180px; max-width:40vw; border-radius:8px; }
+  .hlbtns { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--chip); }
+  .chip.match{color:var(--match);} .chip.mismatch{color:var(--mismatch);} .chip.uncertain{color:var(--uncertain);}
+  .muted { color:var(--muted); font-size:13px; }
+  code { background:var(--chip); padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Batch Eval Agent</h1>
+  <p class="sub">Upload images + a caption file. The DeepSeek model (harness agent loop) labels each pair and routes the uncertain ones to you. $10 per human label.</p>
+  <div class="banner" id="banner">Loading…</div>
+
+  <div class="panel">
+    <label>1 · Upload images &nbsp; 2 · Upload caption.txt</label>
+    <div class="up">
+      <div class="drop" id="dropImgs">Choose images (multiple)</div>
+      <input type="file" id="imgs" accept="image/*" multiple hidden />
+      <div class="drop" id="dropCap">Choose caption.txt</div>
+      <input type="file" id="cap" accept=".txt,text/plain" hidden />
+      <label class="switch">Human budget $<input type="number" id="budget" class="num" min="0" step="10" value="20" style="width:70px" /></label>
+      <label class="switch"><input type="checkbox" id="mock" /> Mock (free demo)</label>
+      <button class="primary" id="run" disabled>Run batch</button>
+      <span class="muted" id="status"></span>
+    </div>
+    <div id="pairing" class="grid" style="margin-top:14px"></div>
+  </div>
+
+  <div class="board" id="board" style="display:none">
+    <div class="tile"><div class="n" id="s-prog">0/0</div><div class="l">Progress</div></div>
+    <div class="tile"><div class="n" id="s-auto">0</div><div class="l">AI auto-accepted</div></div>
+    <div class="tile human"><div class="n" id="s-human">0</div><div class="l">Human labels</div></div>
+    <div class="tile"><div class="n" id="s-fallback">0</div><div class="l">AI fallback (over budget)</div></div>
+    <div class="tile human"><div class="n" id="s-spent">$0</div><div class="l" id="s-budgetlbl">of $20 budget</div></div>
+    <div class="tile ai"><div class="n" id="s-acost">$0.0000</div><div class="l">AI cost</div></div>
+  </div>
+
+  <div class="panel" id="runsPanel" style="display:none">
+    <div id="runs"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let images = [];      // { base64, mediaType, name, dataUrl }
+let captions = [];    // string[]
+let runId = null, es = null;
+const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chip = (l) => l ? `<span class="chip ${l}">${l}</span>` : '';
+const money = (n) => '$' + (n >= 1 ? n.toFixed(2) : n.toFixed(4));
+
+async function loadConfig() {
+  const cfg = await (await fetch('/api/config')).json();
+  $('mock').checked = !cfg.hasKey; $('mock').disabled = !cfg.hasKey;
+  $('banner').innerHTML = cfg.hasKey
+    ? `DeepSeek key loaded. Real runs cost tokens; each human label is counted at <b>$${cfg.humanCostPerLabel}</b>. Toggle <b>Mock</b> for a free demo.`
+    : `No key — <b>mock</b> mode (free). It defers every other pair so you can see the human flow and the $${cfg.humanCostPerLabel}/label cost add up.`;
+}
+
+$('dropImgs').addEventListener('click', () => $('imgs').click());
+$('dropCap').addEventListener('click', () => $('cap').click());
+
+$('imgs').addEventListener('change', async () => {
+  const files = [...$('imgs').files];
+  images = await Promise.all(files.map(f => new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res({ base64: r.result.split(',')[1], mediaType: f.type, name: f.name, dataUrl: r.result });
+    r.readAsDataURL(f);
+  })));
+  $('dropImgs').textContent = `${images.length} image(s)`; $('dropImgs').classList.add('has');
+  refresh();
+});
+
+$('cap').addEventListener('change', () => {
+  const f = $('cap').files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { captions = r.result.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    $('dropCap').textContent = `${captions.length} caption(s)`; $('dropCap').classList.add('has'); refresh(); };
+  r.readAsText(f);
+});
+
+function refresh() {
+  const n = Math.min(images.length, captions.length);
+  $('pairing').innerHTML = images.map((im, i) =>
+    `<div class="pcard"><img src="${im.dataUrl}" alt=""><div class="cap">${i < captions.length ? esc(captions[i]) : '<span class="muted">(no caption)</span>'}</div></div>`).join('');
+  $('run').disabled = !(images.length && captions.length);
+  $('status').textContent = images.length && captions.length && images.length !== captions.length
+    ? `⚠ ${images.length} images vs ${captions.length} captions — will run ${n}` : '';
+}
+
+function runCard(index, caption, name) {
+  const el = document.createElement('div'); el.className = 'run'; el.id = 'run-' + index;
+  el.innerHTML = `<h4>#${index + 1} <span class="chip">${esc(caption)}</span> <span class="muted">${esc(name)}</span> <span id="st-${index}" class="muted">· running…</span></h4><div class="steps" id="steps-${index}"></div>`;
+  $('runs').appendChild(el);
+}
+function addStep(index, cls, html) { const s = document.createElement('div'); s.className = 'step ' + cls; s.innerHTML = html; $('steps-' + index)?.appendChild(s); }
+
+function onEvent(ev) {
+  if (ev.type === 'scoreboard') {
+    $('s-prog').textContent = `${ev.completed}/${ev.total}`;
+    $('s-auto').textContent = ev.autoAccepted;
+    $('s-human').textContent = ev.humanLabels;
+    $('s-fallback').textContent = ev.aiFallback;
+    $('s-spent').textContent = money(ev.spent);
+    $('s-budgetlbl').textContent = `of ${money(ev.budget)} · ${money(ev.remaining)} left`;
+    $('s-acost').textContent = money(ev.aiCost);
+  } else if (ev.type === 'over-budget') {
+    addStep(ev.index, 'tool', '💸 human budget exhausted — the agent will use its own label');
+  } else if (ev.type === 'pair-start') {
+    runCard(ev.index, ev.caption, ev.name);
+  } else if (ev.type === 'thought') {
+    addStep(ev.index, 'thought', '💬 ' + esc(ev.text));
+  } else if (ev.type === 'tool-call') {
+    addStep(ev.index, 'tool', `🔧 <code>${esc(ev.name)}</code> <span class="mono">${esc(ev.args||'')}</span>`);
+  } else if (ev.type === 'need-human') {
+    const im = images[ev.index];
+    const box = document.createElement('div'); box.className = 'human';
+    box.innerHTML = `<img src="${im ? im.dataUrl : ''}" alt="">
+      <div><b>🧑‍⚖️ Your call.</b><div style="margin:6px 0">Caption: <span class="chip">${esc(ev.caption)}</span></div>
+      Does the caption describe the image?
+      <div class="hlbtns"><button data-l="match">match</button><button data-l="mismatch">mismatch</button><button data-l="uncertain">uncertain</button></div></div>`;
+    $('run-' + ev.index)?.appendChild(box);
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+      box.querySelectorAll('button').forEach(x => x.disabled = true);
+      await fetch('/api/batch/answer', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ runId, label: b.getAttribute('data-l') }) });
+      box.querySelector('div').insertAdjacentHTML('beforeend', `<div style="margin-top:8px">🧑 you: ${chip(b.getAttribute('data-l'))}</div>`);
+    }));
+  } else if (ev.type === 'pair-done') {
+    const st = $('st-' + ev.index);
+    if (st) {
+      if (ev.kind === 'human') st.innerHTML = `· human ${chip(ev.humanLabel)} ${ev.agreement === null ? '' : (ev.agreement ? '<span style="color:var(--ok)">✓ agree</span>' : '<span style="color:var(--no)">✗ disagree</span>')}`;
+      else if (ev.kind === 'fallback') st.innerHTML = `· 💸 over budget → AI fallback ${chip(ev.aiLabel)}`;
+      else st.innerHTML = `· AI ${chip(ev.aiLabel)} accepted`;
+    }
+  } else if (ev.type === 'batch-done') {
+    $('status').textContent = '✅ batch complete';
+    es && es.close();
+  } else if (ev.type === 'error') {
+    addStep(0, 'tool', '⚠ ' + esc(ev.message));
+  }
+}
+
+async function run() {
+  $('run').disabled = true; $('runs').innerHTML = ''; $('runsPanel').style.display = 'block'; $('board').style.display = 'grid';
+  if (es) es.close();
+  const resp = await fetch('/api/batch/start', { method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({ captions, images: images.map(i => ({ base64:i.base64, mediaType:i.mediaType, name:i.name })), mock: $('mock').checked, budget: Number($('budget').value) }) });
+  const data = await resp.json();
+  if (!resp.ok) { $('status').textContent = 'error: ' + (data.error || resp.status); $('run').disabled = false; return; }
+  runId = data.runId;
+  es = new EventSource('/api/batch/stream?runId=' + runId);
+  es.onmessage = (m) => onEvent(JSON.parse(m.data));
+}
+
+$('run').addEventListener('click', run);
+loadConfig();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# dependencies / build
+node_modules/
+*.log
+.DS_Store
+
+# secrets — never commit
+.env
+**/.env
+
+# runtime / regenerated artifacts
+.dsh-home/
+results/
+datasets/
+**/cleaned/
+*.zip
+
+# not part of the shared app
+/HERO-manuscript.pdf
+/cuped_simulation_v2/

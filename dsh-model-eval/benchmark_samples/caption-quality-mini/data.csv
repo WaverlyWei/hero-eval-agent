@@ -1,0 +1,5 @@
+image,caption,MODEL_LABEL,COUNT_RATINGS,COUNT_GOOD_RATINGS,ROUNDED_AVG_USER_RATING
+img1.jpg,a cat on the grass,good,10,9,0.9
+img2.jpg,a camera on a table,good,10,3,0.25
+img3.jpg,people playing a game,bad,8,4,0.5
+img4.jpg,an abstract painting,good,10,8,0.75

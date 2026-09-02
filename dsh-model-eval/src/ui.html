@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Model-Eval Agent</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --panel: #ffffff; --ink: #1a1a1f; --muted: #6b7280;
+    --border: #e5e7eb; --accent: #4f46e5; --accent-ink: #ffffff;
+    --match: #15803d; --mismatch: #b91c1c; --uncertain: #b45309;
+    --chip: #f3f4f6; --ok: #15803d; --no: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e0e11; --panel: #17171c; --ink: #e8e8ea; --muted: #9aa0a6;
+      --border: #2a2a31; --accent: #7c72ff; --accent-ink: #0e0e11;
+      --match: #4ade80; --mismatch: #f87171; --uncertain: #fbbf24;
+      --chip: #22222a; --ok: #4ade80; --no: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
+  .banner { font-size: 13px; padding: 8px 12px; border-radius: 8px; margin-bottom: 18px; border: 1px solid var(--border); background: var(--chip); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  textarea, input[type=text], input[type=number] {
+    width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--ink); font: inherit; resize: vertical; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .drop { border: 1.5px dashed var(--border); border-radius: 10px; padding: 16px; text-align: center;
+    color: var(--muted); cursor: pointer; background: var(--bg); }
+  .drop.has { border-style: solid; }
+  .preview { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 10px; display: none; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 16px; cursor: pointer; background: var(--panel); color: var(--ink); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  button:disabled { opacity: .5; cursor: default; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--chip); }
+  .chip.match { color: var(--match); } .chip.mismatch { color: var(--mismatch); } .chip.uncertain { color: var(--uncertain); }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); }
+  .badge.reliable { color: var(--ok); } .badge.unreliable { color: var(--no); }
+  .muted { color: var(--muted); }
+  .hlbtns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .ok { color: var(--ok); } .no { color: var(--no); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  code { background: var(--chip); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+  details { margin-top: 8px; } summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  pre.trace { white-space: pre-wrap; font-size: 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; max-height: 240px; overflow: auto; margin: 8px 0 0; }
+  .num { width: 90px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Model-Eval Agent</h1>
+  <p class="sub">Caption + image → DeepSeek labels it N times → route to a human when the passes disagree (self-consistency). Built on DeepSeek Harness.</p>
+  <div class="banner" id="banner">Loading…</div>
+
+  <div class="panel">
+    <label for="caption">Caption</label>
+    <textarea id="caption" rows="2" placeholder="e.g. a QR code on a white background"></textarea>
+
+    <div style="margin-top:14px">
+      <label>Image</label>
+      <div class="drop" id="drop">Click to choose an image (png / jpg / webp / gif)</div>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+      <img id="preview" class="preview" alt="preview" />
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="samples">AI passes (self-consistency)</label>
+        <input type="number" id="samples" class="num" min="2" max="7" step="1" value="2" />
+      </div>
+      <div style="flex:0 0 auto">
+        <label class="switch"><input type="checkbox" id="dry" /> Dry run (no API cost)</label>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="run">Evaluate</button>
+      <span class="muted" id="status"></span>
+    </div>
+  </div>
+
+  <div class="panel" id="resultPanel" style="display:none">
+    <div id="result"></div>
+  </div>
+
+  <div class="panel">
+    <label style="margin-bottom:12px">Recent records</label>
+    <table>
+      <thead><tr><th>Caption</th><th>AI</th><th>Passes</th><th>Route</th><th>Human</th><th>Agree</th></tr></thead>
+      <tbody id="records"><tr><td colspan="6" class="muted">none yet</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let image = null;    // { base64, mediaType }
+let pending = null;  // deferred case: { caption, imagePath, routing }
+
+const chip = (l) => `<span class="chip ${l}">${l}</span>`;
+const esc = (s) => (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function loadConfig() {
+  const cfg = await (await fetch('/api/config')).json();
+  $('dry').checked = cfg.dryRunDefault;
+  $('banner').innerHTML = cfg.hasKey
+    ? 'DeepSeek key loaded. Uncheck <b>Dry run</b> to make real (paid) calls. Each evaluation runs the model once per pass.'
+    : 'No <code>DEEPSEEK_API_KEY</code> set — running in <b>dry-run</b> mode (stub labels). Add a key in <code>.env</code> for real labels.';
+}
+
+$('drop').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    image = { base64: reader.result.split(',')[1], mediaType: f.type };
+    $('preview').src = reader.result; $('preview').style.display = 'block';
+    $('drop').textContent = f.name; $('drop').classList.add('has');
+  };
+  reader.readAsDataURL(f);
+});
+
+function samplesHtml(s) {
+  if (!s || !s.length) return '';
+  const chips = s.map((x, i) => `<span class="muted">#${i+1}</span> ${chip(x.label)}`).join(' &nbsp; ');
+  const traces = s.map((x, i) => x.reasoning
+    ? `<details><summary>reasoning trace — pass #${i+1} (${x.label})</summary><pre class="trace">${esc(x.reasoning)}</pre></details>`
+    : '').join('');
+  return `<div style="margin-top:8px">Passes: ${chips}</div>${traces}`;
+}
+
+function routingBadge(r) {
+  if (r.reliable === null) return '';
+  return r.reliable ? '<span class="badge reliable">reliable</span>' : '<span class="badge unreliable">unreliable</span>';
+}
+
+function showResult(html) { $('resultPanel').style.display = 'block'; $('result').innerHTML = html; }
+
+function renderRouting(r, deferred) {
+  return `
+    ${deferred ? '<b>Deferred to human</b> 🧑‍⚖️' : '<b>Accepted AI label</b> ✅'} &nbsp; ${routingBadge(r)}<br>
+    <div class="muted" style="margin:6px 0">${esc(r.routingReason)}</div>
+    AI: ${chip(r.ai.label)} <span class="muted">${esc(r.ai.reason)}</span>
+    ${samplesHtml(r.samples)}`;
+}
+
+async function loadRecords() {
+  const { records } = await (await fetch('/api/records')).json();
+  const tb = $('records');
+  if (!records.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">none yet</td></tr>'; return; }
+  tb.innerHTML = records.map(r => {
+    const passes = r.samples ? r.samples.map(s => s.label[0].toUpperCase()).join('') : '—';
+    const route = r.reliable === null ? '<span class="muted">coin</span>'
+      : (r.reliable ? '<span class="ok">reliable</span>' : '<span class="no">→ human</span>');
+    return `<tr>
+      <td>${esc(r.caption)}</td>
+      <td>${chip(r.ai.label)}</td>
+      <td class="muted">${passes}</td>
+      <td>${route}</td>
+      <td>${r.humanLabel ? chip(r.humanLabel) : '<span class="muted">—</span>'}</td>
+      <td>${r.agreement === null ? '<span class="muted">—</span>' : (r.agreement ? '<span class="ok">✓</span>' : '<span class="no">✗</span>')}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function evaluate() {
+  const caption = $('caption').value.trim();
+  if (!caption) { $('status').textContent = 'enter a caption'; return; }
+  if (!image) { $('status').textContent = 'choose an image'; return; }
+  $('run').disabled = true; $('status').textContent = 'evaluating…'; pending = null;
+  try {
+    const resp = await fetch('/api/evaluate', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ caption, imageBase64: image.base64, mediaType: image.mediaType,
+        samples: Number($('samples').value), dryRun: $('dry').checked }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) { $('status').textContent = 'error: ' + (data.error || resp.status); return; }
+    $('status').textContent = '';
+
+    if (!data.deferredToHuman) {
+      showResult(renderRouting(data.record, false) + '<br><span class="muted">recorded ✓</span>');
+      loadRecords();
+    } else {
+      pending = { caption: data.caption, imagePath: data.imagePath, routing: data.routing };
+      showResult(renderRouting(data.routing, true) + `
+        <div style="margin-top:12px"><b>Your label:</b>
+          <div class="hlbtns">
+            <button onclick="human('match')">match</button>
+            <button onclick="human('mismatch')">mismatch</button>
+            <button onclick="human('uncertain')">uncertain</button>
+          </div>
+        </div>`);
+    }
+  } catch (e) {
+    $('status').textContent = 'error: ' + e.message;
+  } finally {
+    $('run').disabled = false;
+  }
+}
+
+async function human(label) {
+  if (!pending) return;
+  const resp = await fetch('/api/human-label', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...pending, humanLabel: label }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) { showResult('error: ' + (data.error || resp.status)); return; }
+  const r = data.record;
+  showResult(`<b>Recorded ✓</b><br><br>
+    AI: ${chip(r.ai.label)} &nbsp; Human: ${chip(r.humanLabel)} &nbsp;
+    ${r.agreement ? '<span class="ok">agree ✓</span>' : '<span class="no">disagree ✗</span>'}
+    <div class="muted" style="margin-top:6px">${esc(r.routingReason)}</div>`);
+  pending = null;
+  loadRecords();
+}
+
+$('run').addEventListener('click', evaluate);
+loadConfig();
+loadRecords();
+</script>
+</body>
+</html>

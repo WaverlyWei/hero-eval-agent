@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Eval Agent Workflow</title>
+<style>
+  :root {
+    --bg:#f4f4f7; --panel:#ffffff; --panel-2:#fbfbfd; --ink:#16161c; --muted:#6b7280; --faint:#9aa0a6;
+    --border:#e6e6ec; --border-strong:#d3d3dd;
+    --accent:#5b4be6; --accent-2:#8b7cff; --accent-ink:#fff;
+    --chip:#f0f0f5; --ok:#0f9d58; --ok-bg:#e7f6ee; --warn:#b45309; --no:#dc2626;
+    --s1:#3b82f6; --s2:#f59e0b; --s3:#8b5cf6;
+    --shadow:0 1px 2px rgba(16,16,28,.04), 0 8px 24px rgba(16,16,28,.06);
+    --shadow-lg:0 2px 6px rgba(16,16,28,.06), 0 18px 48px rgba(16,16,28,.12);
+  }
+  /* Always light — the workflow uses a fixed light palette regardless of system theme. */
+  * { box-sizing:border-box; }
+  body { margin:0; background:
+      radial-gradient(1200px 600px at 15% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, color-mix(in srgb, var(--s3) 8%, transparent), transparent 55%),
+      var(--bg);
+    color:var(--ink); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1220px; margin:0 auto; padding:26px 22px 72px; }
+  .tabnum { font-variant-numeric:tabular-nums; }
+
+  /* Header */
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:18px; }
+  .brand h1 { font-size:22px; letter-spacing:-.02em; margin:0 0 3px; font-weight:800; }
+  .brand .sub { color:var(--muted); font-size:13px; margin:0; max-width:640px; }
+  .brand .grad { background:linear-gradient(92deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .banner { font-size:12.5px; color:var(--muted); }
+
+  /* Control bar */
+  .controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--panel);
+    border:1px solid var(--border); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow); margin-bottom:22px; }
+  .field { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--muted); }
+  input[type=text] { padding:9px 11px; border:1px solid var(--border-strong); border-radius:9px; background:var(--panel-2); color:var(--ink); font:inherit; min-width:340px; }
+  input[type=text]:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+  .drop { display:flex; flex-direction:column; gap:2px; border:1.5px dashed var(--border-strong); border-radius:11px; padding:10px 14px; color:var(--muted); cursor:pointer; background:var(--panel-2); transition:.15s; max-width:360px; }
+  .drop:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 6%,var(--panel-2)); }
+  .drop.has { border-style:solid; border-color:var(--ok); background:color-mix(in srgb,var(--ok) 6%,var(--panel-2)); }
+  .drop-t { font-size:13.5px; font-weight:750; color:var(--ink); }
+  .drop-d { font-size:11.5px; font-weight:500; color:var(--muted); line-height:1.35; }
+  .drop.has .drop-d { color:var(--ok); font-weight:600; }
+  /* Big, obvious upload target */
+  .drop.huge { max-width:none; align-items:center; text-align:center; gap:8px; padding:34px 26px; border-width:2.5px; border-radius:18px; }
+  .drop.huge .drop-ic { font-size:44px; line-height:1; }
+  .drop.huge .drop-t { font-size:23px; font-weight:820; letter-spacing:-.01em; }
+  .drop.huge .drop-d { font-size:14.5px; max-width:560px; }
+  .drop.huge.has .drop-ic { color:var(--ok); }
+  .costfields { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:14px; }
+  .costfield { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13.5px; font-weight:700; color:var(--ink); }
+  .bud-formula { margin-top:12px; border:1px solid var(--border); border-radius:11px; padding:12px 14px; background:var(--panel-2); }
+  .bf-h { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); margin-bottom:7px; }
+  .bf-row { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:3px 0; font-variant-numeric:tabular-nums; }
+  .bf-row span:first-child { color:var(--muted); }
+  .bf-row.total { border-top:1px solid var(--border); margin-top:5px; padding-top:7px; font-weight:700; }
+  .costin { display:inline-flex; align-items:center; gap:3px; font-weight:800; border:1px solid var(--border-strong); border-radius:9px; padding:4px 10px; background:var(--panel-2); }
+  .costin input { width:76px; border:none; background:transparent; color:var(--ink); font:inherit; font-weight:800; }
+  .costin input:focus { outline:none; }
+  .costhint { font-size:11.5px; font-weight:400; color:var(--muted); }
+  .startrow { display:flex; align-items:center; gap:16px; margin-top:14px; }
+  .startrow .switch { margin-left:auto; }
+  /* Paper citation — prominent, clickable, top of landing */
+  .paper { display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit; margin-bottom:20px;
+    border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border)); border-radius:16px; padding:16px 20px;
+    background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),color-mix(in srgb,var(--s3) 8%,var(--panel))); box-shadow:var(--shadow); transition:.15s; }
+  .paper:hover { box-shadow:var(--shadow-lg); border-color:var(--accent); transform:translateY(-1px); }
+  .paper-badge { flex:none; font-size:13px; font-weight:800; color:#fff; background:linear-gradient(150deg,var(--accent),var(--s3)); padding:10px 14px; border-radius:12px; white-space:nowrap; }
+  .paper-main { flex:1; min-width:0; }
+  .paper-title { font-size:17px; font-weight:820; letter-spacing:-.01em; line-height:1.3; color:var(--ink); }
+  .paper-authors { font-size:13.5px; font-weight:650; color:var(--ink); margin-top:4px; }
+  .paper-venue { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .paper-open { flex:none; font-size:14px; font-weight:800; color:var(--accent-ink); background:var(--accent); padding:11px 18px; border-radius:11px; white-space:nowrap; }
+  .paper:hover .paper-open { filter:brightness(1.08); }
+  @media (max-width:620px){ .paper { flex-direction:column; align-items:flex-start; } }
+  .switch { display:inline-flex; align-items:center; gap:7px; font-weight:600; font-size:13px; color:var(--muted); cursor:pointer; }
+  .spacer { flex:1 1 auto; }
+  button { font:inherit; font-weight:650; border:1px solid var(--border-strong); border-radius:10px; padding:10px 18px; cursor:pointer; background:var(--panel); color:var(--ink); transition:.15s; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button.primary { background:linear-gradient(92deg,var(--accent),var(--accent-2)); color:var(--accent-ink); border-color:transparent; box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+  button.primary:hover:not(:disabled) { filter:brightness(1.05); }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { font-size:12.5px; color:var(--muted); }
+
+  /* Progress rail */
+  .rail { height:5px; border-radius:99px; background:var(--chip); overflow:hidden; margin-bottom:20px; }
+  .rail > i { display:block; height:100%; width:0%; border-radius:99px; background:linear-gradient(92deg,var(--s1),var(--s2) 55%,var(--s3)); transition:width .5s cubic-bezier(.4,0,.2,1); }
+
+  /* Three-step board */
+  .board { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; align-items:start; }
+  @media (max-width:940px) { .board { grid-template-columns:1fr; } }
+  .col { background:var(--panel); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; overflow:hidden; transition:.25s; opacity:.62; }
+  .col.active { opacity:1; box-shadow:var(--shadow-lg); border-color:color-mix(in srgb, var(--step) 55%, var(--border)); }
+  .col.done { opacity:1; }
+  .col .head { display:flex; align-items:center; gap:11px; padding:15px 16px; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, color-mix(in srgb, var(--step) 8%, transparent), transparent); }
+  .badge { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff;
+    background:linear-gradient(160deg, var(--step), color-mix(in srgb,var(--step) 60%, #000 18%)); box-shadow:0 3px 9px color-mix(in srgb,var(--step) 40%, transparent); }
+  .htxt { flex:1; min-width:0; }
+  .htxt .t { font-weight:750; font-size:14.5px; letter-spacing:-.01em; }
+  .htxt .d { font-size:11.5px; color:var(--muted); }
+  .pill { font-size:10.5px; font-weight:750; text-transform:uppercase; letter-spacing:.04em; padding:4px 9px; border-radius:99px; background:var(--chip); color:var(--faint); white-space:nowrap; }
+  .pill.run { color:var(--step); background:color-mix(in srgb,var(--step) 15%, transparent); }
+  .pill.done { color:var(--ok); background:var(--ok-bg); }
+  .body { padding:13px 14px; display:flex; flex-direction:column; gap:8px; min-height:120px; max-height:min(64vh,680px); overflow:auto; scroll-behavior:smooth; }
+  .body::-webkit-scrollbar { width:8px; } .body::-webkit-scrollbar-thumb { background:var(--border-strong); border-radius:99px; }
+  .empty { color:var(--faint); font-size:12.5px; font-style:italic; padding:14px 4px; text-align:center; }
+
+  /* ── Focus stage: only the active step is shown big & centered ── */
+  .stage { display:block; }
+  .stage .col { display:none; opacity:1; max-width:860px; margin:0 auto; }
+  .stage .col.focused { display:flex; }
+  .stage .col.focused .head { padding:18px 20px; }
+  .stage .col.focused .badge { width:40px; height:40px; font-size:19px; border-radius:11px; }
+  .stage .col.focused .htxt .t { font-size:21px; }
+  .stage .col.focused .htxt .d { font-size:14px; }
+  .stage .col.focused .pill { font-size:12.5px; padding:6px 12px; }
+  .stage .col.focused .body { max-height:min(70vh,780px); padding:18px 20px; gap:11px; }
+  .stage .col.focused .step { font-size:15.5px; padding:9px 13px; }
+  .stage .col.focused .step.tool code { font-size:15px; }
+  .stage .col.focused .opts button { font-size:15.5px; padding:11px 14px; }
+  .stage .col.focused .opts .desc { font-size:13.5px; }
+  .stage .col.focused .card.q .qh, .stage .col.focused .card.ask .qh { font-size:17.5px; }
+  .stage .col.focused .card.q .qq { font-size:15px; }
+  .stage .col.focused .rtitle { font-size:17px; }
+  .stage .col.focused .empty { font-size:15px; padding:26px 4px; }
+  .stage .col.focused .brewing { font-size:15px; }
+
+  /* ── Top stepper: minimized steps + progress ── */
+  .stepper { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .stepper-item { display:flex; align-items:center; gap:10px; padding:9px 14px; border-radius:12px; border:1px solid var(--border); background:var(--panel); cursor:default; opacity:.55; transition:.18s; }
+  .stepper-item.done, .stepper-item.active { opacity:1; }
+  .stepper-item.active { border-color:var(--step); box-shadow:0 4px 14px color-mix(in srgb,var(--step) 22%,transparent); cursor:pointer; }
+  .stepper-item.done { cursor:pointer; }
+  .stepper-item.reviewing { outline:2px solid color-mix(in srgb,var(--step) 55%,transparent); outline-offset:1px; }
+  .si-num { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff; background:var(--step); flex:none; }
+  .stepper-item:not(.active):not(.done) .si-num { background:var(--border-strong); color:var(--faint); }
+  .stepper-item.done .si-num::after { content:'✓'; } .stepper-item.done .si-num { font-size:0; } .stepper-item.done .si-num::after { font-size:15px; }
+  .si-txt { display:flex; flex-direction:column; line-height:1.2; text-align:left; }
+  .si-t { font-size:14px; font-weight:750; color:var(--ink); }
+  .si-s { font-size:10.5px; font-weight:750; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .stepper-item.active .si-s { color:var(--step); } .stepper-item.done .si-s { color:var(--ok); }
+  .stepper-line { flex:1 1 auto; height:2px; min-width:14px; background:var(--border); border-radius:2px; }
+  @media (max-width:660px){ .si-txt { display:none; } }
+
+  /* ── Rendered markdown for agent reports/thoughts ── */
+  .step.md { display:flex; gap:10px; align-items:flex-start; background:var(--panel-2); }
+  .md-ic { font-size:17px; flex:none; line-height:1.4; }
+  .md { flex:1; min-width:0; font-size:15px; line-height:1.62; color:var(--ink); }
+  .md-h { margin:12px 0 6px; font-weight:800; line-height:1.3; }
+  .md-h:first-child { margin-top:0; }
+  h3.md-h { font-size:19px; } h4.md-h { font-size:16.5px; } h5.md-h { font-size:14.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .md-p { margin:0 0 9px; } .md-p:last-child { margin-bottom:0; }
+  .md-ul { margin:5px 0 10px; padding-left:22px; } .md-ul li { margin:3px 0; }
+  .md code { background:var(--chip); padding:1.5px 6px; border-radius:5px; font-size:.88em; }
+  .md strong { font-weight:800; }
+  /* Rendered markdown tables */
+  .md-tablewrap { overflow-x:auto; margin:10px 0; border:1px solid var(--border); border-radius:10px; }
+  .md-table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .md-table th, .md-table td { padding:8px 12px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .md-table thead th { background:var(--panel-2); font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  .md-table tbody tr:last-child td { border-bottom:none; }
+  .md-table tbody tr:nth-child(even) td { background:color-mix(in srgb,var(--ink) 3%,transparent); }
+  .md-table td:first-child { font-weight:700; }
+  .md-table td:not(:first-child) { font-variant-numeric:tabular-nums; }
+
+  /* Stream items */
+  .step { font-size:12.5px; padding:7px 10px; border-radius:9px; border:1px solid var(--border); background:var(--panel-2); color:var(--muted); animation:in .25s ease; }
+  .step.text { color:var(--ink); white-space:pre-wrap; }
+  .step.tool code { color:var(--step); font-weight:750; font-size:12px; }
+  .step.note { border-style:dashed; }
+  @keyframes in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+  .card { border-radius:11px; padding:11px 13px; border:1px solid var(--border); background:var(--panel-2); animation:in .25s ease; }
+  .card.ask { border-color:color-mix(in srgb,var(--warn) 45%,var(--border)); background:color-mix(in srgb,var(--warn) 7%,var(--panel-2)); }
+  .card.q { border-color:color-mix(in srgb,var(--step) 45%,var(--border)); }
+  .qh { font-weight:750; margin-bottom:3px; font-size:13.5px; } .qh .num { color:var(--step); }
+  .qprog { float:right; font-size:11.5px; font-weight:750; color:var(--muted); background:var(--chip); padding:3px 10px; border-radius:99px; }
+  .qq { font-size:12.5px; color:var(--muted); }
+  .opts { display:flex; flex-direction:column; gap:7px; margin-top:10px; }
+  .opts button { display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; padding:8px 11px; font-size:12.5px; font-weight:650; }
+  .opts .desc { font-weight:400; font-size:11px; color:var(--muted); }
+  .picked { margin-top:9px; font-size:12px; }
+  .chip { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11.5px; font-weight:700; background:var(--chip); }
+
+  .result { border:1px solid color-mix(in srgb,var(--ok) 40%,var(--border)); background:color-mix(in srgb,var(--ok) 5%,var(--panel-2)); }
+  .rtitle { font-weight:750; font-size:13px; margin-bottom:7px; display:flex; align-items:center; gap:6px; }
+  table { width:100%; font-size:12px; border-collapse:collapse; margin-top:2px; }
+  th,td { text-align:left; padding:5px 7px; border-bottom:1px solid var(--border); }
+  th { color:var(--faint); font-size:10px; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+  tr:last-child td { border-bottom:none; }
+  td.est { font-variant-numeric:tabular-nums; font-weight:700; }
+  .sub2 { font-size:11px; color:var(--muted); margin-top:7px; line-height:1.5; }
+  pre { white-space:pre-wrap; font-size:11px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; max-height:220px; overflow:auto; margin:6px 0 0; }
+  code { background:var(--chip); padding:1px 5px; border-radius:5px; font-size:.92em; }
+
+  /* HERO estimate table emphasis */
+  .htable td.m { font-weight:750; }
+  .htable .hero1 td.est { color:var(--s3); }
+  .bar { height:7px; border-radius:99px; background:var(--chip); overflow:hidden; margin-top:3px; }
+  .bar > i { display:block; height:100%; border-radius:99px; }
+  .headline { border:1.5px solid color-mix(in srgb,var(--s3) 45%,var(--border)); background:linear-gradient(180deg,color-mix(in srgb,var(--s3) 7%,var(--panel)),var(--panel)); }
+  .headnum { font-size:34px; font-weight:850; letter-spacing:-.03em; color:var(--s3); font-variant-numeric:tabular-nums; line-height:1.1; margin:2px 0 6px; }
+  .headnum .ci { display:block; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:0; }
+  table.mini { width:100%; font-size:12px; border-collapse:collapse; margin-top:4px; }
+  table.mini td { padding:4px 6px; border-bottom:1px solid var(--border); }
+  table.mini tr:last-child td { border-bottom:none; }
+  table.mini td:first-child { display:flex; align-items:center; gap:7px; color:var(--muted); }
+  .sw { width:12px; height:12px; border-radius:3px; display:inline-block; flex:none; }
+  .sw.tick { width:4px; height:14px; border-radius:1px; }
+  .tagi { font-size:10px; font-weight:600; color:var(--faint); background:var(--chip); padding:2px 7px; border-radius:99px; margin-left:6px; text-transform:none; letter-spacing:0; }
+  .plot { margin:8px 0 2px; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px 14px; margin-top:6px; font-size:10.5px; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .legend i { width:13px; height:11px; border-radius:3px; border:1.5px solid transparent; display:inline-block; }
+  .legend i.dot { width:11px; height:11px; border-radius:50%; }
+  .legend i.tick { width:3px; height:13px; border-radius:1px; }
+
+  /* Cost dashboard */
+  .dash { display:grid; grid-template-columns:1fr; gap:10px; margin-top:4px; }
+  .tile { border:1px solid var(--border); border-radius:12px; padding:12px 13px; background:var(--panel); }
+  .tile .lab { font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); font-weight:750; display:flex; align-items:center; gap:6px; }
+  .tile .big { font-size:22px; font-weight:820; letter-spacing:-.02em; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .tile .big.save { background:linear-gradient(92deg,var(--ok),color-mix(in srgb,var(--ok) 50%, var(--s1))); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tile .foot { font-size:11px; color:var(--muted); margin-top:4px; }
+  .cmp { display:flex; align-items:center; gap:8px; margin-top:9px; font-size:11px; }
+  .cmp .k { width:78px; color:var(--muted); font-weight:600; }
+  .cmp .track { flex:1; }
+  .cmp .v { width:66px; text-align:right; font-weight:750; font-variant-numeric:tabular-nums; }
+  .twocol { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .done-final { margin-top:20px; text-align:center; font-weight:750; color:var(--ok); font-size:14px; }
+  .deploybtn { display:block; margin:14px auto 0; font-size:15.5px; font-weight:800; padding:14px 26px; border-radius:12px; border:none; cursor:pointer; color:#fff; background:linear-gradient(92deg,var(--accent),#c026d3); box-shadow:0 8px 24px color-mix(in srgb,var(--s3) 40%,transparent); }
+  .deploybtn:hover { filter:brightness(1.06); }
+  /* Protocol modal (fancy document) */
+  .proto-sheet { position:relative; width:min(820px,100%); background:var(--panel); border-radius:18px; box-shadow:0 30px 90px rgba(0,0,0,.45); animation:pop .18s ease; }
+  .proto-doc { padding:30px 40px 34px; max-height:82vh; overflow:auto; }
+  .proto-head { display:flex; align-items:center; gap:14px; padding-bottom:16px; margin-bottom:8px; border-bottom:3px solid var(--s3); }
+  .proto-badge { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:26px; background:linear-gradient(150deg,var(--accent),var(--s3)); }
+  .proto-title { font-size:24px; font-weight:850; letter-spacing:-.02em; }
+  .proto-sub { font-size:13.5px; color:var(--muted); margin-top:2px; }
+  .proto-doc .md-h { margin:1.3em 0 .4em; } .proto-doc h3.md-h { font-size:21px; } .proto-doc h4.md-h { font-size:17px; }
+  .proto-doc .md-p, .proto-doc .md-ul li { font-size:15px; line-height:1.65; }
+  .proto-doc .md-ul { padding-left:24px; }
+  .err { color:var(--no); }
+
+  /* Landing / workflow views */
+  #landing[hidden], #workflow[hidden] { display:none; }
+  .section-label { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:18px 0 9px; }
+  .section-label:first-child { margin-top:2px; }
+  button.primary.big { padding:15px 32px; font-size:17px; border-radius:12px; }
+  .wf-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .wf-btn { font-size:13px; font-weight:700; padding:8px 14px; border-radius:9px; border:1px solid var(--border-strong); background:var(--panel); color:var(--ink); cursor:pointer; }
+  .wf-btn:hover { border-color:var(--accent); }
+  .wf-mode { font-size:12.5px; font-weight:750; background:var(--chip); padding:6px 13px; border-radius:99px; color:var(--muted); }
+
+  /* Mode selector */
+  .modebar { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  @media (max-width:640px){ .modebar { grid-template-columns:1fr; } }
+  .modeopt { text-align:left; display:flex; flex-direction:column; gap:3px; padding:12px 14px; border:1.5px solid var(--border); border-radius:13px; background:var(--panel); cursor:pointer; transition:.15s; }
+  .modeopt:hover { border-color:var(--accent); }
+  .modeopt.sel { border-color:var(--accent); background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 9%,var(--panel)),var(--panel)); box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 16%,transparent); }
+  .modeopt .mt { font-weight:750; font-size:14px; }
+  .modeopt .md { font-size:11.5px; color:var(--muted); font-weight:400; }
+  .modeopt.sel .mt { color:var(--accent); }
+  .hint { color:var(--muted); background:var(--chip); border:1px solid var(--border); border-radius:12px; padding:12px 15px; margin-bottom:18px; }
+  .hint code { background:var(--panel); }
+  .hint-title { font-weight:800; font-size:13.5px; color:var(--ink); margin-bottom:7px; }
+  .hint-ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .hint-ul li { position:relative; padding-left:20px; font-size:13px; line-height:1.45; }
+  .hint-ul li::before { content:''; position:absolute; left:4px; top:7px; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .hint-ul b { color:var(--ink); }
+
+  /* Per-step purpose block — fancy bulleted instructions */
+  .purpose { background:linear-gradient(180deg,color-mix(in srgb,var(--step) 9%,var(--panel-2)),var(--panel-2)); border:1px solid color-mix(in srgb,var(--step) 24%,var(--border)); border-left:4px solid var(--step); border-radius:12px; padding:13px 15px; }
+  .purpose-title { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--step); display:flex; align-items:center; gap:7px; }
+  .purpose-ic { font-size:15px; }
+  .purpose-lead { margin:7px 0 11px; font-size:14px; line-height:1.5; color:var(--ink); font-weight:600; }
+  .purpose-sub { font-size:12px; font-weight:750; color:var(--muted); margin-bottom:6px; }
+  .purpose-ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .purpose-ul li { position:relative; padding-left:23px; font-size:13.5px; line-height:1.45; color:var(--ink); }
+  .purpose-ul li::before { content:'✓'; position:absolute; left:0; top:-1px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:900; color:#fff; background:var(--step); }
+
+  /* Brewing / working indicator */
+  .brewing { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); padding:6px 4px; font-weight:600; }
+  .brewing .spin { width:13px; height:13px; border-radius:50%; border:2px solid color-mix(in srgb,var(--step) 30%,var(--border)); border-top-color:var(--step); animation:spin .7s linear infinite; flex:none; }
+  .brewing .dots::after { content:''; animation:dots 1.4s steps(4,end) infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes dots { 0%{content:'';} 25%{content:'.';} 50%{content:'..';} 75%{content:'...';} 100%{content:'';} }
+
+  /* HERO poster */
+  #posterZone:not(:empty) { margin-bottom:18px; }
+  .poster { position:relative; overflow:hidden; border:none; border-radius:14px; padding:16px 16px 14px; color:#fff;
+    background:linear-gradient(135deg,#5b4be6,#8b5cf6 55%,#c026d3); box-shadow:0 10px 30px color-mix(in srgb,var(--s3) 40%,transparent); }
+  .poster h3 { margin:0 0 3px; font-size:16px; font-weight:820; letter-spacing:-.01em; }
+  .poster .psub { font-size:12px; opacity:.92; margin-bottom:11px; }
+  .poster .pbig { margin:6px 0 12px; font-size:16px; font-weight:650; line-height:1.5; }
+  .poster .pbig-n { font-size:30px; font-weight:850; letter-spacing:-.02em; margin:0 4px; }
+  .poster .pbig-x { display:inline-block; font-size:13px; font-weight:600; opacity:.9; margin-left:6px; }
+  .poster .pbig-t { display:block; font-size:14px; font-weight:500; opacity:.92; margin-top:4px; }
+  .poster .pflow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:11px; }
+  .poster .pcell { background:rgba(255,255,255,.16); border-radius:10px; padding:9px 12px; font-size:12.5px; font-weight:650; backdrop-filter:blur(2px); }
+  .poster .pcell .lbl { display:block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; opacity:.85; margin-bottom:2px; }
+  .poster .pcell .n { font-size:22px; font-weight:850; display:block; line-height:1.1; }
+  .poster .pcell.hot { background:rgba(255,255,255,.28); box-shadow:0 0 0 2px rgba(255,255,255,.5) inset; }
+  .poster .pcell.hot .n { font-size:26px; }
+  .poster .parrow { font-size:15px; opacity:.85; }
+  .poster .pnote { font-size:11px; opacity:.9; }
+  .poster .pill-mode { position:absolute; top:12px; right:12px; font-size:11px; font-weight:750; background:rgba(255,255,255,.2); padding:3px 9px; border-radius:99px; }
+  .poster { cursor:pointer; transition:transform .12s, box-shadow .12s; }
+  .poster:hover { transform:translateY(-1px); box-shadow:0 14px 38px color-mix(in srgb,var(--s3) 48%,transparent); }
+  .poster-cta { position:absolute; bottom:16px; right:18px; font-size:16px; font-weight:820; color:#fff; background:rgba(255,255,255,.26); border:2px solid rgba(255,255,255,.7); padding:11px 20px; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+  .poster:hover .poster-cta { background:#fff; color:var(--s3); }
+  .eta { margin-top:11px; display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:750; color:var(--step); background:color-mix(in srgb,var(--step) 13%,transparent); border:1px solid color-mix(in srgb,var(--step) 30%,transparent); padding:4px 11px; border-radius:99px; }
+
+  /* Academic-poster modal */
+  .modal-backdrop { position:fixed; inset:0; background:rgba(10,10,18,.55); backdrop-filter:blur(3px); z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:34px 18px; overflow:auto; }
+  .modal-backdrop[hidden] { display:none; }
+  .modal-sheet { position:relative; width:min(1080px,100%); background:var(--panel); border-radius:18px; box-shadow:0 30px 90px rgba(0,0,0,.4); animation:pop .18s ease; }
+  @keyframes pop { from { opacity:0; transform:translateY(10px) scale(.985); } to { opacity:1; transform:none; } }
+  .modal-x { position:absolute; top:14px; right:14px; z-index:2; width:34px; height:34px; border-radius:50%; border:none; background:var(--chip); color:var(--ink); font-size:15px; font-weight:800; cursor:pointer; }
+  .modal-x:hover { background:var(--border-strong); }
+
+  .apostr { padding:24px 26px 20px; }
+  .apostr-head { display:flex; align-items:center; gap:16px; padding-bottom:16px; border-bottom:3px solid var(--s3); margin-bottom:18px; }
+  .apostr-badge { flex:none; width:64px; height:64px; border-radius:16px; display:grid; place-items:center; font-weight:850; font-size:24px; letter-spacing:-.02em; color:#fff; background:linear-gradient(140deg,var(--accent),var(--s3) 60%,#c026d3); box-shadow:0 8px 24px color-mix(in srgb,var(--s3) 45%,transparent); }
+  .apostr-head h2 { margin:0; font-size:23px; font-weight:820; letter-spacing:-.02em; }
+  .apostr-sub { font-size:14px; color:var(--muted); margin-top:3px; }
+  .apostr-mode { margin-left:auto; align-self:flex-start; font-size:12px; font-weight:750; background:var(--chip); color:var(--muted); padding:5px 12px; border-radius:99px; white-space:nowrap; }
+  .apostr-cols { columns:3 260px; column-gap:20px; }
+  @media (max-width:760px){ .apostr-cols { columns:1; } }
+  .apostr-sec { break-inside:avoid; background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:13px 15px; margin:0 0 16px; }
+  .apostr-sec.figure { background:color-mix(in srgb,var(--s3) 5%,var(--panel-2)); }
+  .apostr-sec.result { background:color-mix(in srgb,var(--ok) 7%,var(--panel-2)); border-color:color-mix(in srgb,var(--ok) 35%,var(--border)); }
+  .apostr-sec h4 { margin:0 0 7px; font-size:15.5px; font-weight:780; display:flex; align-items:center; gap:8px; }
+  .apostr-num { width:22px; height:22px; border-radius:7px; display:grid; place-items:center; font-size:12px; font-weight:800; color:#fff; background:var(--s3); flex:none; }
+  .apostr-sec p { margin:0 0 8px; font-size:13.5px; line-height:1.55; color:var(--ink); }
+  .apostr-sec p:last-child { margin-bottom:0; }
+  .apostr-cap { font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  .apostr-flow { display:flex; flex-direction:column; align-items:stretch; gap:5px; margin:2px 0 10px; font-size:12.5px; color:var(--muted); }
+  .apostr-flow > span { text-align:center; font-size:15px; opacity:.6; line-height:1; }
+  .apostr-cell { box-sizing:border-box; width:100%; background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:9px 11px; text-align:center; }
+  .apostr-cell b { font-size:15px; color:var(--ink); } .apostr-cell small { color:var(--muted); }
+  .apostr-cell.ok { border-color:color-mix(in srgb,var(--ok) 45%,var(--border)); } .apostr-cell.ok b { color:var(--ok); }
+  .apostr-foot { margin-top:8px; padding-top:12px; border-top:1px solid var(--border); font-size:12px; color:var(--faint); text-align:center; }
+  .apostr-foot kbd { background:var(--chip); border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:11px; }
+
+  /* ── Estimand banner (top of everything) ── */
+  .estimand { display:flex; align-items:center; gap:14px; padding:14px 18px; margin-bottom:20px; border-radius:14px;
+    border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));
+    background:linear-gradient(120deg, color-mix(in srgb,var(--accent) 10%,var(--panel)), color-mix(in srgb,var(--s3) 8%,var(--panel))); box-shadow:var(--shadow); }
+  .est-ic { font-size:26px; flex:none; }
+  .est-body { flex:1; min-width:0; }
+  .est-title { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:3px; }
+  .est-text { font-size:14.5px; line-height:1.5; color:var(--ink); }
+  .est-gloss { flex:none; font-size:17px; font-weight:800; padding:13px 22px; border-radius:12px; border:2px solid var(--accent); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--panel)); }
+  .est-gloss:hover { background:var(--accent); color:var(--accent-ink); }
+
+  /* Glossary terms + popup */
+  .term { color:var(--accent); font-weight:700; border-bottom:1.5px dotted var(--accent); cursor:help; }
+  .term:hover { background:color-mix(in srgb,var(--accent) 14%,transparent); border-radius:3px; }
+  .term-sheet { position:relative; width:min(460px,100%); background:var(--panel); border-radius:16px; box-shadow:0 30px 90px rgba(0,0,0,.4); padding:22px 24px; animation:pop .16s ease; }
+  #termBody .tb-term { font-size:19px; font-weight:820; color:var(--accent); margin-bottom:8px; }
+  #termBody .tb-def { font-size:15px; line-height:1.6; color:var(--ink); }
+  #termBody .tb-list { display:flex; flex-direction:column; gap:12px; margin-top:6px; }
+  #termBody .tb-item b { color:var(--accent); }
+
+  /* ── Step gate: proceed / stop between steps ── */
+  .gate { border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--border)); background:color-mix(in srgb,var(--accent) 6%,var(--panel)); border-radius:14px; padding:16px 18px; }
+  .gate-q { font-size:16px; font-weight:750; margin-bottom:12px; }
+  .gate-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .gate-row button { font-size:14.5px; font-weight:700; padding:11px 18px; border-radius:10px; border:1px solid var(--border-strong); background:var(--panel); color:var(--ink); cursor:pointer; }
+  .gate-row button.go { background:linear-gradient(92deg,var(--accent),var(--accent-2)); color:var(--accent-ink); border-color:transparent; }
+  .gate-row button:disabled { opacity:.5; cursor:default; }
+
+  /* ── Example gallery + distribution plot ── */
+  .exwrap .rtitle { font-size:16px; }
+  .distbar { height:26px; border-radius:8px; overflow:hidden; display:flex; margin:8px 0 4px; font-size:11.5px; font-weight:800; color:#fff; }
+  .distbar .g { background:var(--ok); display:grid; place-items:center; }
+  .distbar .b { background:var(--warn); display:grid; place-items:center; }
+  .exgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:10px; }
+  .excard { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--panel); }
+  .exthumb { width:100%; aspect-ratio:4/3; object-fit:cover; background:var(--chip); display:block; }
+  .exthumb.ph { display:grid; place-items:center; color:var(--faint); font-size:12px; }
+  .exmeta { padding:9px 11px; }
+  .excap { font-size:13px; line-height:1.4; color:var(--ink); font-weight:600; }
+  .exsub { font-size:11px; color:var(--muted); margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .exchip { font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:99px; }
+  .exchip.good { background:var(--ok-bg); color:var(--ok); } .exchip.bad { background:color-mix(in srgb,var(--warn) 16%,transparent); color:var(--warn); }
+
+  /* Concise headline */
+  .hl-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  .hl-label { font-size:12px; font-weight:750; color:var(--s3); text-transform:uppercase; letter-spacing:.04em; }
+  .hl-ci { font-size:13.5px; font-weight:650; color:var(--muted); margin-top:-2px; }
+  .hl-badges { display:flex; gap:8px; flex-wrap:wrap; }
+  .hlb { font-size:12.5px; font-weight:650; padding:6px 12px; border-radius:99px; }
+  .hlb.warn { background:color-mix(in srgb,var(--warn) 14%,transparent); color:var(--warn); }
+  .hlb.ok { background:var(--ok-bg); color:var(--ok); }
+  .hlb.muted { background:var(--chip); color:var(--muted); }
+
+  /* "What this tells you" bullets */
+  .tellscard .tells { margin-top:0; border-top:none; padding-top:0; }
+  .tells { margin-top:12px; border-top:1px solid var(--border); padding-top:11px; }
+  .tells-h { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--s3); margin-bottom:7px; }
+  .tells-ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px; }
+  .tells-ul li { position:relative; padding-left:22px; font-size:14px; line-height:1.5; }
+  .tells-ul li::before { content:'→'; position:absolute; left:0; top:0; color:var(--s3); font-weight:800; }
+
+  /* Result figures */
+  .figs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:4px; }
+  @media (max-width:620px){ .figs { grid-template-columns:1fr; } }
+  .fig-h { font-size:12px; font-weight:750; color:var(--muted); margin-bottom:4px; }
+
+  /* HERO-1 vs HERO-2 comparison */
+  .cmp2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
+  @media (max-width:620px){ .cmp2 { grid-template-columns:1fr; } }
+  .cmp2col { border:1px solid var(--border); border-radius:12px; padding:13px 15px; }
+  .cmp2col.h1 { background:color-mix(in srgb,var(--s3) 7%,var(--panel-2)); border-color:color-mix(in srgb,var(--s3) 35%,var(--border)); }
+  .cmp2col.h2 { background:color-mix(in srgb,var(--accent) 7%,var(--panel-2)); border-color:color-mix(in srgb,var(--accent) 35%,var(--border)); }
+  .cmp2h { font-size:15px; font-weight:800; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+  .cmp2tag { font-size:11px; font-weight:800; padding:3px 9px; border-radius:99px; color:#fff; }
+  .cmp2col.h1 .cmp2tag { background:var(--s3); } .cmp2col.h2 .cmp2tag { background:var(--accent); }
+  .cmp2col ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px; }
+  .cmp2col li { font-size:13px; line-height:1.5; }
+  .cmp2note { margin-top:12px; font-size:13.5px; line-height:1.55; background:var(--chip); border-radius:10px; padding:11px 14px; }
+  .caveat { margin-top:10px; font-size:12.5px; line-height:1.55; background:color-mix(in srgb,var(--warn) 10%,var(--panel)); border:1px solid color-mix(in srgb,var(--warn) 35%,var(--border)); border-radius:10px; padding:10px 13px; }
+
+  /* Budget dashboard (fancy) */
+  .bud-hero { display:grid; grid-template-columns:minmax(150px,0.8fr) 1.6fr; gap:16px; align-items:center; margin:6px 0 14px; }
+  @media (max-width:620px){ .bud-hero { grid-template-columns:1fr; } }
+  .bud-save { background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 22%,var(--panel)),var(--panel)); border:1px solid color-mix(in srgb,var(--ok) 40%,var(--border)); border-radius:14px; padding:16px; text-align:center; }
+  .bud-save-n { font-size:34px; font-weight:850; letter-spacing:-.02em; color:var(--ok); font-variant-numeric:tabular-nums; line-height:1; }
+  .bud-save-l { font-size:12.5px; color:var(--muted); margin-top:6px; }
+  .bcrow { display:flex; align-items:center; gap:10px; }
+  .bck { width:88px; font-size:12.5px; font-weight:700; color:var(--muted); flex:none; }
+  .bctrack { flex:1; background:var(--chip); border-radius:99px; height:18px; overflow:hidden; }
+  .bcbar { height:100%; border-radius:99px; } .bcbar.warn { background:var(--warn); } .bcbar.ok { background:var(--ok); }
+  .bcv { width:64px; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; font-size:13px; flex:none; }
+  .bcsub { font-size:11px; color:var(--muted); margin:2px 0 10px 98px; }
+  .bud-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:620px){ .bud-tiles { grid-template-columns:1fr; } }
+  .bud-tile { border:1px solid var(--border); border-radius:12px; padding:13px; text-align:center; background:var(--panel-2); }
+  .bt-n { font-size:22px; font-weight:850; letter-spacing:-.02em; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .bt-l { font-size:11.5px; color:var(--muted); margin-top:5px; line-height:1.4; }
+
+  /* clean µ̂ (hat drawn with CSS, since the combining char renders poorly) */
+  .muhat { position:relative; display:inline-block; }
+  .muhat::after { content:'\02C6'; position:absolute; left:0; right:0; text-align:center; top:-.44em; font-size:.95em; line-height:1; }
+  .deploy-note { font-size:14px; padding:12px 15px; margin-bottom:10px; border-radius:11px; background:color-mix(in srgb,var(--s3) 12%,var(--panel)); border:1px solid color-mix(in srgb,var(--s3) 40%,var(--border)); color:var(--ink); }
+  .deploy-note[hidden] { display:none; }
+  .drop.flash { animation:dropflash 1.6s ease; }
+  @keyframes dropflash { 0%,100%{ box-shadow:none; } 30%{ box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 40%,transparent); border-color:var(--accent); } }
+  .custcount { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted); flex-wrap:wrap; }
+  .custcount input { width:110px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px; font:inherit; background:var(--panel-2); color:var(--ink); }
+  .custcount button { padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; }
+
+  /* ── Protocol rendered as a document ── */
+  .doc { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px 20px; margin-top:8px; max-height:340px; overflow:auto; }
+  .doc .md-h { margin-top:1em; } .doc h3.md-h { font-size:19px; } .doc h4.md-h { font-size:16px; }
+  .doc-open { float:right; font-size:12.5px; font-weight:750; padding:5px 12px; border-radius:8px; border:1px solid var(--accent); color:var(--accent); background:var(--panel); cursor:pointer; }
+  .doc-open:hover { background:var(--accent); color:var(--accent-ink); }
+
+  /* ── Readability: larger fonts across the steps ── */
+  body { font-size:16px; }
+  .htxt .t { font-size:16.5px; } .htxt .d { font-size:13px; }
+  .badge { width:34px; height:34px; font-size:16px; }
+  .pill { font-size:11.5px; }
+  .step { font-size:14px; } .step.tool code { font-size:13.5px; }
+  .card.ask .qh, .card.q .qh { font-size:15.5px; } .qq { font-size:14px; }
+  .opts button { font-size:14px; } .opts .desc { font-size:12.5px; }
+  .picked { font-size:13px; } .chip { font-size:12.5px; }
+  .rtitle { font-size:15.5px; }
+  table { font-size:13.5px; } th { font-size:11.5px; } td.est { font-size:13.5px; }
+  .sub2 { font-size:12.5px; } .desc { font-size:12px; }
+  .empty { font-size:13.5px; }
+  .brewing { font-size:13.5px; }
+  .modeopt .mt { font-size:15px; } .modeopt .md { font-size:12.5px; }
+  .hint { font-size:13px; }
+  .headnum { font-size:38px; } .headnum .ci { font-size:13px; }
+  table.mini { font-size:13px; }
+  .foot { font-size:12px; } .lab { font-size:11px; } .tile .big { font-size:23px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1><span class="grad">HERO</span> · History-Enhanced RObust Model Evaluation</h1>
+      <p class="sub">One run, three agents: <b>prepare</b> your benchmark → <b>grill</b> you on its meaning → reveal <b>HERO</b> and estimate your model's true rate with a confidence interval — at a fraction of the labeling cost.</p>
+    </div>
+    <div class="banner" id="banner">Loading…</div>
+  </header>
+
+  <!-- Paper citation — prominent, at the very top -->
+  <a class="paper" href="https://arxiv.org/abs/2606.29784" target="_blank" rel="noopener noreferrer">
+    <div class="paper-badge">📄 arXiv</div>
+    <div class="paper-main">
+      <div class="paper-title">HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data</div>
+      <div class="paper-authors">Ruan, X., Zhao, Z., Wei, W., Zhang, Y., Zheng, Z., Huang, S., &amp; Wang, J. (2026)</div>
+      <div class="paper-venue">arXiv preprint arXiv:2606.29784</div>
+    </div>
+    <div class="paper-open">Read the paper ↗</div>
+  </a>
+
+  <!-- Estimand — what we're estimating, above the whole workflow -->
+  <div class="estimand" id="estimand">
+    <div class="est-ic">🎯</div>
+    <div class="est-body">
+      <div class="est-title">What we're estimating — the <span class="term" data-k="estimand">estimand</span></div>
+      <div class="est-text"><b>µ = the model's true good-caption rate:</b> out of every caption it writes, the fraction a person would call <b>good</b>. HERO reports µ with a <span class="term" data-k="confidence interval">95% confidence interval</span> — an honest range for the true value.</div>
+    </div>
+    <button class="est-gloss wf-btn" id="glossBtn">📖 Glossary</button>
+  </div>
+
+  <!-- ══ LANDING: upload · data requirements · mode · HERO poster ══ -->
+  <div id="landing">
+    <div class="section-label">What HERO does</div>
+    <div id="posterZone"></div>
+
+    <div class="section-label">1 · Choose a mode</div>
+    <div class="modebar" id="modebar">
+      <button class="modeopt sel" data-mode="validation">
+        <span class="mt">🔬 Validate on provided data</span>
+        <span class="md">Our benchmark hides a full-rating ground truth — watch HERO's estimate land on it.</span>
+      </button>
+      <button class="modeopt" data-mode="deployment">
+        <span class="mt">🚀 Real-world deployment</span>
+        <span class="md">Your own evaluation round with <b>no ground truth</b> — HERO estimates it, with a confidence interval.</span>
+      </button>
+    </div>
+
+    <div class="section-label">2 · Add your data</div>
+    <div class="deploy-note" id="deployNote" hidden>🚀 <b>Now in deployment mode.</b> Upload <b>your own new evaluation round</b> (.zip) below — HERO will estimate it. This is real deployment, so we don't reuse the provided data.</div>
+    <div class="drop huge" id="dropZip">
+      <span class="drop-ic">⬆</span>
+      <span class="drop-t">Upload your dataset (.zip)</span>
+      <span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>
+    </div>
+    <input type="file" id="zip" accept=".zip,application/zip" hidden />
+    <div class="hint" id="uploadHint"></div>
+    <div class="costfields">
+      <label class="costfield">💵 Cost to <b>human</b>-label one item
+        <span class="costin">$<input type="number" id="costPerHuman" min="0" step="0.01" value="0.50" /></span>
+      </label>
+      <label class="costfield">🤖 Cost to <b>AI/VLM</b>-label one item
+        <span class="costin">$<input type="number" id="costPerAi" min="0" step="0.001" value="0.002" /></span>
+      </label>
+      <span class="costhint">Cost is only the <b>current round</b> (historical gold is reused, free). Budget = <b>human-only</b> (pay humans to gold-label the round) vs <b>HERO</b> (AI-label it + run HERO).</span>
+    </div>
+    <div class="startrow">
+      <label class="switch"><input type="checkbox" id="mock" /> Mock (free)</label>
+      <button class="primary big" id="run">Start workflow ▸</button>
+      <span class="status err" id="startErr"></span>
+    </div>
+  </div>
+
+  <!-- ══ WORKFLOW: the three steps ══ -->
+  <div id="workflow" hidden>
+    <div class="wf-head">
+      <button class="wf-btn" id="backBtn">← Start over</button>
+      <span class="wf-mode" id="wfMode"></span>
+      <div class="spacer"></div>
+      <button class="wf-btn" id="posterBtn">📄 HERO poster</button>
+      <span class="status" id="statusText"></span>
+    </div>
+    <!-- minimized steps / progress -->
+    <div class="stepper" id="stepper">
+      <button class="stepper-item" id="stitem1" data-step="1" style="--step:var(--s1)"><span class="si-num">1</span><span class="si-txt"><span class="si-t">Data preparation</span><span class="si-s">Pending</span></span></button>
+      <div class="stepper-line"></div>
+      <button class="stepper-item" id="stitem2" data-step="2" style="--step:var(--s2)"><span class="si-num">2</span><span class="si-txt"><span class="si-t">Grilling</span><span class="si-s">Pending</span></span></button>
+      <div class="stepper-line"></div>
+      <button class="stepper-item" id="stitem3" data-step="3" style="--step:var(--s3)"><span class="si-num">3</span><span class="si-txt"><span class="si-t">HERO evaluation</span><span class="si-s">Pending</span></span></button>
+    </div>
+    <div class="rail"><i id="rail"></i></div>
+    <div class="stage" id="board">
+      <section class="col" id="col1" style="--step:var(--s1)">
+        <div class="head"><div class="badge">1</div><div class="htxt"><div class="t">📦 Data preparation</div><div class="d">inspect → report → extract</div></div><span class="pill" id="pill1">Pending</span></div>
+        <div class="body" id="body1"></div>
+      </section>
+      <section class="col" id="col2" style="--step:var(--s2)">
+        <div class="head"><div class="badge">2</div><div class="htxt"><div class="t">🧑‍⚖️ Grilling</div><div class="d">understand the data &amp; protocol</div></div><span class="pill" id="pill2">Pending</span></div>
+        <div class="body" id="body2"></div>
+      </section>
+      <section class="col" id="col3" style="--step:var(--s3)">
+        <div class="head"><div class="badge">3</div><div class="htxt"><div class="t">📊 HERO evaluation</div><div class="d">estimate + CI + cost dashboard</div></div><span class="pill" id="pill3">Pending</span></div>
+        <div class="body" id="body3"></div>
+      </section>
+    </div>
+    <div id="finalMsg"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="posterModal" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="HERO academic poster">
+    <button class="modal-x" id="posterClose" aria-label="Close">✕</button>
+    <div id="posterModalBody"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="termModal" hidden>
+  <div class="term-sheet" role="dialog" aria-modal="true">
+    <button class="modal-x" id="termClose" aria-label="Close">✕</button>
+    <div id="termBody"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="protoModal" hidden>
+  <div class="proto-sheet" role="dialog" aria-modal="true" aria-label="Evaluation protocol">
+    <button class="modal-x" id="protoClose" aria-label="Close">✕</button>
+    <div class="proto-doc" id="protoBody"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let zipB64 = null, runId = null, es = null, curStep = 0;
+let mode = 'validation', awaitingUser = false, running = false, defaultDir = 'benchmark_samples/caption-quality-mini', deployFromValidation = false;
+const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chip = (l) => `<span class="chip">${esc(l)}</span>`;
+const p1 = (e) => (e.estimate*100).toFixed(1) + '%';
+const ciTxt = (e) => `${(e.ci[0]*100).toFixed(1)}–${(e.ci[1]*100).toFixed(1)}%`;
+const money = (x) => '$' + Math.round(x).toLocaleString();
+const kn = (x) => x >= 1000 ? (x/1000).toFixed(x>=10000?0:1)+'k' : String(Math.round(x));
+
+/* ── per-step purpose + reset ── */
+const PURPOSE = {
+  1: { ic: '📦', p: 'Turn your raw benchmark into a clean, labeled dataset.', sub: "You'll answer 3 quick questions:",
+       you: ['Confirm what to extract', 'Choose how to read the human ratings into a gold label', 'Pick how many rows to sample'], eta: 'about 2–3 minutes' },
+  2: { ic: '🧑‍⚖️', p: 'Build a shared understanding of your data before we estimate.', sub: "You'll answer 6–8 short questions:",
+       you: ['Answer a few short questions about your data', 'Or hit “wrap up” any time to skip ahead'], eta: 'about 1–2 minutes' },
+  3: { ic: '📊', p: 'Estimate your model’s true rate — cheaply, with a confidence interval.', sub: 'No input needed — just watch:',
+       you: ['HERO calibrates cheap labels against a little historical gold', 'You get <span class="muhat">µ</span> with a 95% confidence interval', 'Then a results dashboard + cost savings'], eta: 'under a minute' },
+};
+const purposeHTML = (s) => {
+  const x = PURPOSE[s];
+  return `<div class="purpose">
+    <div class="purpose-title"><span class="purpose-ic">${x.ic}</span> What happens here</div>
+    <p class="purpose-lead">${x.p}</p>
+    <div class="purpose-sub">${x.sub}</div>
+    <ul class="purpose-ul">${x.you.map(b => `<li>${b}</li>`).join('')}</ul>
+    <div class="eta">⏱ Takes ${x.eta}</div>
+  </div>`;
+};
+const emptyHTML = (s) => s === 1 ? '<div class="empty">Ready — press Run.</div>' : `<div class="empty">Unlocks after Step ${s-1}…</div>`;
+function resetBodies() { for (let s=1;s<=3;s++) $('body'+s).innerHTML = purposeHTML(s) + emptyHTML(s); }
+
+/* ── brewing / working indicator ── */
+function ensureBrewing(step) {
+  if (!step || awaitingUser || !running) return;
+  let d = $('brewing');
+  if (!d) { d = document.createElement('div'); d.className = 'brewing'; d.id = 'brewing'; d.innerHTML = '<span class="spin"></span><span class="bt">brewing</span><span class="dots"></span>'; }
+  const b = $('body'+step); b.appendChild(d); b.scrollTop = b.scrollHeight;
+}
+function clearBrewing() { const e = $('brewing'); if (e) e.remove(); }
+
+function updateHint() {
+  const h = mode === 'validation'
+    ? { t: '🔬 Validation — we use our provided benchmark', items: [
+        'We run on the provided <b>OID Rated Image Captions</b> benchmark',
+        'It has image–text pairs, <b>AI (silver) labels</b>, and <b>human ratings</b>',
+        'A hidden full-rating truth lets you <b>watch HERO land on it</b> (upload a .zip above only to use your own)' ] }
+    : { t: '🚀 Deployment — bring your own round', items: [
+        'Upload a <b>.zip</b> with your current round: image–text pairs + <b>cheap AI/crowd (silver) labels</b>',
+        'Include some <b>historical gold</b> for HERO to calibrate against',
+        '<b>No ground truth needed</b> — HERO returns an estimate with a 95% CI' ] };
+  $('uploadHint').innerHTML = `<div class="hint-title">${h.t}</div><ul class="hint-ul">${h.items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+}
+document.querySelectorAll('.modeopt').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.modeopt').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel'); mode = b.dataset.mode; updateHint(); posterCard();
+  deployFromValidation = false; const dn = $('deployNote'); if (dn) dn.hidden = true;
+}));
+
+async function loadConfig() {
+  const cfg = await (await fetch('/api/config')).json();
+  $('mock').checked = !cfg.hasKey; $('mock').disabled = !cfg.hasKey;
+  defaultDir = cfg.defaultDir || defaultDir;
+  $('banner').innerHTML = cfg.hasKey
+    ? '🔑 DeepSeek key loaded — real agent run, or toggle <b>Mock</b> for free.'
+    : '🧪 No key — <b>mock</b> drives all three agents free; the files and estimates are real.';
+  updateHint(); resetBodies(); posterCard();
+}
+$('dropZip').addEventListener('click', () => $('zip').click());
+$('zip').addEventListener('change', () => {
+  const f = $('zip').files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { zipB64 = r.result.split(',')[1]; $('dropZip').innerHTML = `<span class="drop-ic">✓</span><span class="drop-t">${esc(f.name)}</span><span class="drop-d">Ready — press Start workflow.</span>`; $('dropZip').classList.add('has'); }; r.readAsDataURL(f);
+});
+
+/* ── column helpers ── */
+function bodyEl(step) { return $('body' + step); }
+function clearEmpty(step) { const b = bodyEl(step); const e = b.querySelector('.empty'); if (e) e.remove(); }
+function add(step, cls, html) {
+  if (!step) step = curStep || 1;
+  clearEmpty(step);
+  const d = document.createElement('div'); d.className = cls; d.innerHTML = html;
+  const b = bodyEl(step); b.appendChild(d); b.scrollTop = b.scrollHeight; return d;
+}
+function setPhase(step) {
+  curStep = step; awaitingUser = false;
+  for (let s = 1; s <= 3; s++) {
+    const col = $('col'+s), pill = $('pill'+s);
+    col.classList.remove('active');
+    if (s < step) { col.classList.add('done'); pill.className = 'pill done'; pill.textContent = '✓ Done'; }
+    else if (s === step) { col.classList.add('active'); pill.className = 'pill run'; pill.textContent = 'Running'; }
+  }
+  $('rail').style.width = ((step - 0.5) / 3 * 100) + '%';
+  focusStep(step);                        // active step becomes the centered panel
+  ensureBrewing(step);
+}
+function finishAll() {
+  running = false; clearBrewing();
+  for (let s = 1; s <= 3; s++) { const pill = $('pill'+s); pill.className = 'pill done'; pill.textContent = '✓ Done'; $('col'+s).classList.remove('active'); $('col'+s).classList.add('done'); }
+  $('rail').style.width = '100%';
+  for (let s = 1; s <= 3; s++) { const it = $('stitem'+s); it.classList.remove('active','reviewing'); it.classList.add('done'); it.querySelector('.si-s').textContent = 'Done'; }
+}
+
+/* ── focus stage + minimized stepper ── */
+function focusedStep() { for (let s=1;s<=3;s++) if ($('col'+s).classList.contains('focused')) return s; return curStep || 1; }
+function focusStep(n) {
+  for (let s=1;s<=3;s++) $('col'+s).classList.toggle('focused', s===n);
+  updateStepper();
+  const b = bodyEl(n); if (b) b.scrollTop = b.scrollHeight;
+}
+function updateStepper() {
+  const f = focusedStep();
+  for (let s=1;s<=3;s++) {
+    const it = $('stitem'+s), ss = it.querySelector('.si-s');
+    it.classList.remove('done','active','reviewing');
+    if (s < curStep) { it.classList.add('done'); ss.textContent = 'Done'; }
+    else if (s === curStep) { it.classList.add('active'); ss.textContent = 'Running'; }
+    else { ss.textContent = 'Pending'; }
+    if (s === f && s !== curStep) it.classList.add('reviewing');   // you're reviewing a finished step
+  }
+}
+function resetStepper() {
+  for (let s=1;s<=3;s++) { const it = $('stitem'+s); it.classList.remove('done','active','reviewing'); it.querySelector('.si-s').textContent = 'Pending'; }
+}
+[1,2,3].forEach(s => $('stitem'+s).addEventListener('click', () => {
+  const it = $('stitem'+s);
+  if (it.classList.contains('done') || it.classList.contains('active')) focusStep(s);   // only visited steps
+}));
+
+/* ── minimal markdown → HTML for agent reports/thoughts ── */
+function mdToHtml(src) {
+  const e = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  // Turn any literal "µ̂" / "μ̂" (mu + combining circumflex) into the clean CSS hat.
+  const muhat = s => s.replace(/([µμ])̂/g, '<span class="muhat">$1</span>');
+  const inline = s => muhat(e(s)).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = l => /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(l);
+  const cells = l => l.trim().replace(/^\||\|$/g,'').split('|').map(c => c.trim());
+  const lines = String(src).split('\n');
+  let html = '', inList = false;
+  const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/\s+$/,'');
+    if (!line.trim()) { closeList(); continue; }
+    // GitHub-style table: header row, separator row, then body rows.
+    if (isRow(line) && i + 1 < lines.length && isSep(lines[i + 1])) {
+      closeList();
+      const header = cells(line); i += 2; const body = [];
+      while (i < lines.length && isRow(lines[i])) { body.push(cells(lines[i])); i++; }
+      i--;
+      html += `<div class="md-tablewrap"><table class="md-table"><thead><tr>${header.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      continue;
+    }
+    let m;
+    if ((m = line.match(/^(#{1,4})\s+(.*)/))) { closeList(); const lvl = Math.min(4, m[1].length) + 2; html += `<h${lvl} class="md-h">${inline(m[2])}</h${lvl}>`; continue; }
+    if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (!inList) { html += '<ul class="md-ul">'; inList = true; } html += `<li>${inline(m[1])}</li>`; continue; }
+    closeList(); html += `<p class="md-p">${inline(line)}</p>`;
+  }
+  closeList();
+  return html;
+}
+
+async function answer(choice, box) {
+  box.querySelectorAll('button').forEach(x => x.disabled = true);
+  await fetch('/api/flow/answer', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ runId, choice }) });
+  box.insertAdjacentHTML('beforeend', `<div class="picked">🧑 ${chip(choice)}</div>`);
+  awaitingUser = false; ensureBrewing(curStep);
+}
+function addCustomCount(box) {
+  const wrap = document.createElement('div'); wrap.className = 'custcount';
+  wrap.innerHTML = `<span>or type an exact number:</span><input type="number" min="1" placeholder="e.g. 250" /><button>Extract ▸</button>`;
+  const input = wrap.querySelector('input'), btn = wrap.querySelector('button');
+  const go = () => { const n = parseInt(input.value, 10); if (n > 0) answer('a sample of ' + n, box); };
+  btn.addEventListener('click', go);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  box.appendChild(wrap);
+}
+function options(box, opts, onPick, gloss) {
+  const wrap = document.createElement('div'); wrap.className = 'opts';
+  opts.forEach((o, i) => { const label = typeof o === 'string' ? o : o.label; const desc = typeof o === 'string' ? '' : (o.description||'');
+    const b = document.createElement('button'); b.innerHTML = `<span>${esc(label)}${i===0?' ⭐':''}</span>${desc?`<span class="desc">${gloss?glossarize(desc):esc(desc)}</span>`:''}`;
+    b.addEventListener('click', (e) => { const tm = e.target.closest('.term'); if (tm) { openTerm(tm.dataset.k); return; } onPick(label); }); wrap.appendChild(b); });
+  box.appendChild(wrap);
+}
+
+/* ── data-structure schematic: items × silver labelers, gold on a subset ── */
+function dataStructureSVG() {
+  // Illustrative pattern. silver: 1 good / 0 not-good / null not-labeled. gold: 1/null.
+  const pat = [[1,1,null,0,1],[0,1,1,1,null],[1,null,1,1,1],[0,0,1,null,null],[1,1,0,1,1],[null,1,1,0,null]];
+  const cw=27, ch=21, gap=6, x0=42, y0=30, ggap=16, W=320;
+  const H = y0 + pat.length*(ch+gap) + 20;
+  const colX = j => x0 + j*(cw+gap) + (j===4?ggap:0);
+  const cell = (v,x,y,gold) => {
+    if (v==null) return `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="5" fill="none" stroke="var(--border-strong)" stroke-dasharray="3 3"/>`;
+    if (gold) return `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="5" fill="color-mix(in srgb,var(--s2) 20%,transparent)" stroke="var(--s2)"/><text x="${x+cw/2}" y="${y+ch/2+4.5}" text-anchor="middle" font-size="13">★</text>`;
+    const c = v===1?'var(--ok)':'var(--no)';
+    return `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="5" fill="color-mix(in srgb,${c} 22%,transparent)" stroke="${c}"/><text x="${x+cw/2}" y="${y+ch/2+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${c}">${v}</text>`;
+  };
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit;max-width:340px">`;
+  for (let j=0;j<4;j++) s+=`<text x="${colX(j)+cw/2}" y="${y0-9}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--s3)">L${j+1}</text>`;
+  s+=`<text x="${colX(4)+cw/2}" y="${y0-9}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--s2)">GOLD</text>`;
+  pat.forEach((r,i)=>{ const y=y0+i*(ch+gap);
+    s+=`<text x="4" y="${y+ch/2+4}" font-size="9.5" fill="var(--muted)">img ${i+1}</text>`;
+    for (let j=0;j<4;j++) s+=cell(r[j],colX(j),y,false);
+    s+=cell(r[4],colX(4),y,true);
+  });
+  s+=`</svg>`;
+  return s;
+}
+function structureCard() {
+  add(3,'card', `<div class="rtitle">🗂 How HERO reads your data</div>
+    ${dataStructureSVG()}
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 22%,transparent);border-color:var(--ok)"></i>good (1)</span><span><i style="background:color-mix(in srgb,var(--no) 22%,transparent);border-color:var(--no)"></i>not-good (0)</span><span><i style="border-style:dashed"></i>not labeled</span><span><i style="background:color-mix(in srgb,var(--s2) 20%,transparent);border-color:var(--s2)"></i>★ gold</span></div>
+    <div class="sub2">Each <b>row is one observation</b> (an image); each column is a <b>silver labeler</b> (L1–L4 — e.g. your caption models, or repeated cheap ratings). One observation carries <b>several silver labels</b>, and some labelers skip it (dashed). <b>Gold</b> — the full, trusted human rating — exists for only a <b>subset</b> of rows. HERO learns each labeler's reliability from the gold rows, then de-biases the plentiful silver on the rest.</div>`);
+}
+
+/* ── forest plot: per-model naive vs HERO-1 (with 95% CI) [vs truth in validation] ── */
+function forestPlotSVG(rows, showTruth=true) {
+  const vals=[]; rows.forEach(r=>{ vals.push(r.naiveCheap,r.hero1.estimate,r.hero1.ci[0],r.hero1.ci[1]); if(showTruth) vals.push(r.truth); });
+  let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.18+0.01; lo=Math.max(0,lo-pad); hi=Math.min(1,hi+pad);
+  const W=320,L=30,R=16,top=8,rowH=32,axisH=26,pw=W-L-R,H=top+rows.length*rowH+axisH;
+  const x=v=>L+(v-lo)/(hi-lo)*pw, axisY=top+rows.length*rowH;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">`;
+  [lo,(lo+hi)/2,hi].forEach(t=>{ s+=`<line x1="${x(t)}" y1="${top}" x2="${x(t)}" y2="${axisY}" stroke="var(--border)"/>`;
+    s+=`<text x="${x(t)}" y="${axisY+14}" text-anchor="middle" font-size="9" fill="var(--faint)">${(t*100).toFixed(0)}%</text>`; });
+  rows.forEach((r,i)=>{ const y=top+i*rowH+rowH/2;
+    s+=`<text x="2" y="${y+3}" font-size="10" font-weight="700" fill="var(--ink)">${esc(r.model.replace('MODEL_','M'))}</text>`;
+    if(showTruth) s+=`<line x1="${x(r.truth)}" y1="${y-9}" x2="${x(r.truth)}" y2="${y+9}" stroke="var(--ok)" stroke-width="2.5"/>`;
+    s+=`<line x1="${x(r.hero1.ci[0])}" y1="${y}" x2="${x(r.hero1.ci[1])}" y2="${y}" stroke="var(--s3)" stroke-width="2"/>`;
+    s+=`<line x1="${x(r.hero1.ci[0])}" y1="${y-4}" x2="${x(r.hero1.ci[0])}" y2="${y+4}" stroke="var(--s3)" stroke-width="2"/>`;
+    s+=`<line x1="${x(r.hero1.ci[1])}" y1="${y-4}" x2="${x(r.hero1.ci[1])}" y2="${y+4}" stroke="var(--s3)" stroke-width="2"/>`;
+    s+=`<circle cx="${x(r.naiveCheap)}" cy="${y}" r="3.6" fill="var(--panel)" stroke="var(--warn)" stroke-width="2"/>`;
+    s+=`<circle cx="${x(r.hero1.estimate)}" cy="${y}" r="4.6" fill="var(--s3)"/>`;
+  });
+  s+=`</svg>`;
+  return s;
+}
+
+/* ── HERO cost poster — persistent clickable banner; opens the full academic poster ── */
+function posterCard() {
+  $('posterZone').innerHTML = `<div class="poster" id="posterBanner" title="Click to open the full poster">
+    <span class="pill-mode">${mode === 'deployment' ? '🚀 deployment' : '🔬 validation'}</span>
+    <h3>HERO — trustworthy evaluation, a fraction of the labeling cost</h3>
+    <div class="psub">Reliable human ratings are expensive. HERO replaces most of them with cheap labels + a little historical gold.</div>
+    <div class="poster-cta">⤢ Open the full poster</div>
+  </div>`;
+  $('posterBanner').addEventListener('click', openPosterModal);
+}
+
+/* ── Full academic poster (opens in a modal) ── */
+function posterModalHTML() {
+  const modeChip = mode === 'deployment' ? '🚀 Real-world deployment' : '🔬 Validation';
+  return `<div class="apostr">
+    <div class="apostr-head">
+      <div class="apostr-badge">HERO</div>
+      <div>
+        <h2>History-Enhanced RObust Model Evaluation</h2>
+        <div class="apostr-sub">Reliable model-performance estimates from noisy, cheap labels — by borrowing strength from your historical gold.</div>
+      </div>
+      <span class="apostr-mode">${modeChip}</span>
+    </div>
+
+    <div class="apostr-cols">
+      <section class="apostr-sec">
+        <h4><span class="apostr-num">1</span> The problem</h4>
+        <p>You want <b>µ = E[Y]</b>, the true rate under trusted <b>gold</b> labels. But gold is scarce and expensive, and simply averaging the plentiful <b>silver</b> labels is <b>biased</b> — labelers differ in reliability.</p>
+      </section>
+      <section class="apostr-sec">
+        <h4><span class="apostr-num">2</span> The idea</h4>
+        <p>Two things persist across evaluation rounds: <b>the same labelers</b>, and <b>shared item features</b>. So reliability learned from <b>historical gold</b> can calibrate today's cheap labels, and the large history stabilizes the estimate.</p>
+      </section>
+      <section class="apostr-sec figure">
+        <h4><span class="apostr-num">3</span> How HERO reads your data</h4>
+        ${dataStructureSVG()}
+        <div class="apostr-cap">Rows = items; columns = silver labelers (some skip an item → dashed). <b>Gold</b> exists for only a subset. HERO learns each labeler's reliability from the gold rows.</div>
+      </section>
+      <section class="apostr-sec">
+        <h4><span class="apostr-num">4</span> Method</h4>
+        <p><b>HERO-1 (bias ↓).</b> Estimate each labeler's sensitivity αⱼ = P(Z=1|Y=1) and specificity βⱼ = P(Z=0|Y=0) from history (anchored EM), then solve the score equation Σψᵢ(µ)=0 on the current round.</p>
+        <p><b>HERO-2 (variance ↓).</b> Use a shared covariate X (its mean known precisely from the large history) as a control variate to tighten the interval.</p>
+      </section>
+      <section class="apostr-sec">
+        <h4><span class="apostr-num">5</span> Cost</h4>
+        <div class="apostr-flow">
+          <div class="apostr-cell"><b>All-human</b><br><small>label every item by hand 💸💸💸</small></div><span>↓</span>
+          <div class="apostr-cell"><b>HERO</b><br><small>a small % human + AI for the rest 💸</small></div><span>↓</span>
+          <div class="apostr-cell ok"><b><span class="muhat">µ</span> ± CI</b><br><small>same trustworthy result</small></div>
+        </div>
+        <p>Human-label only a small <b>gold anchor</b>; let AI (DeepSeek) label the rest; HERO fuses them — the same precision for a fraction of the human cost.</p>
+      </section>
+      <section class="apostr-sec result">
+        <h4><span class="apostr-num">6</span> What you get</h4>
+        <p>A single <b><span class="muhat">µ</span> with a 95% confidence interval</b> — bias-corrected and variance-reduced — that you can trust and act on. ${mode === 'deployment' ? 'In deployment, <b>no ground truth is needed</b>: the CI is built from your cheap labels calibrated on historical gold.' : 'In validation, we reveal the hidden truth so you can watch HERO land on it.'}</p>
+      </section>
+    </div>
+    <div class="apostr-foot">Wang et al. · HERO — implemented in this eval agent · press <kbd>Esc</kbd> or click outside to close</div>
+  </div>`;
+}
+function openPosterModal() {
+  $('posterModalBody').innerHTML = posterModalHTML();
+  $('posterModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closePosterModal() {
+  $('posterModal').hidden = true;
+  document.body.style.overflow = '';
+}
+$('posterClose').addEventListener('click', closePosterModal);
+$('posterModal').addEventListener('click', (e) => { if (e.target === $('posterModal')) closePosterModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('posterModal').hidden) closePosterModal(); });
+
+/* ── landing ⇄ workflow views ── */
+function resetDropZone() {
+  zipB64 = null;
+  const drop = $('dropZip'); drop.classList.remove('has');
+  drop.innerHTML = `<span class="drop-ic">⬆</span><span class="drop-t">Upload your dataset (.zip)</span><span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>`;
+}
+function proceedToDeployment() {
+  mode = 'deployment';
+  document.querySelectorAll('.modeopt').forEach(x => x.classList.toggle('sel', x.dataset.mode === 'deployment'));
+  updateHint(); posterCard();
+  deployFromValidation = false;    // deployment must use the user's OWN uploaded round — never the old data
+  $('startErr').textContent = '';
+  resetDropZone();                 // leave the upload blank
+  // Back to the landing so they upload their OWN new round before running.
+  showLanding();
+  $('deployNote').hidden = false;
+  const drop = $('dropZip');
+  drop.classList.add('flash');
+  setTimeout(() => drop.classList.remove('flash'), 1600);
+  drop.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function showWorkflow() { $('landing').hidden = true; $('workflow').hidden = false; window.scrollTo(0, 0); }
+function showLanding() { $('workflow').hidden = true; $('landing').hidden = false; window.scrollTo(0, 0); }
+$('posterBtn').addEventListener('click', openPosterModal);
+$('backBtn').addEventListener('click', () => {
+  if (es) es.close(); running = false; clearBrewing(); $('run').disabled = false; showLanding();
+});
+
+/* ── Glossary (assume the user knows nothing) ── */
+const GLOSSARY = {
+  'estimand': 'The single number you ultimately want to know — here, µ, the model’s true good-caption rate. Everything else is machinery for estimating it.',
+  'confidence interval': 'A range (e.g. 77–80%) that very likely contains the true value. A 95% CI means: if you repeated the study many times, ~95% of such intervals would cover the truth. Narrower = more certain.',
+  'silver labels': 'The plentiful, cheap labels you already have (from a model, a vendor, or a few crowd raters). Fast and abundant, but noisy — not fully trustworthy.',
+  'silver label': 'A cheap, plentiful, noisy label (from a model or a few crowd raters) — abundant but not fully trustworthy.',
+  'gold labels': 'The scarce, trusted labels you really believe (e.g. careful expert review, or many raters agreeing). Expensive, so you only have a few.',
+  'gold label': 'A scarce, trusted label you really believe — expensive to get, so there are only a few.',
+  'labeler': 'Whoever (or whatever) assigns a label — a person, a crowd rater, or a model. Different labelers can differ in reliability.',
+  'labelers': 'The people or models assigning labels. HERO learns how reliable each one is.',
+  'covariate': 'An extra feature of each item (e.g. caption length, image type) that correlates with the outcome. HERO can use it to tighten the estimate.',
+  'covariates': 'Extra item features (e.g. caption length) that correlate with the outcome and help sharpen the estimate.',
+  'bias': 'A systematic error — the estimate is consistently too high or too low. Averaging noisy silver labels is biased; HERO removes this.',
+  'variance': 'Random wobble — how much the estimate would jump around across samples. Lower variance = a tighter, more reliable number.',
+  'precision': 'How tight the estimate is (small confidence interval). More precise = less uncertainty.',
+  'historical rounds': 'Past evaluation rounds (earlier model versions on similar items) where you already collected gold. HERO reuses them to calibrate today’s labels.',
+  'sensitivity': 'For a labeler: how often it says “good” when the truth is good — P(label = good | truly good).',
+  'specificity': 'For a labeler: how often it says “not good” when the truth is not good — P(label = not good | truly not good).',
+};
+function glossarize(text) {
+  let s = esc(text);
+  const holds = [];
+  for (const t of Object.keys(GLOSSARY).sort((a,b)=>b.length-a.length)) {
+    const re = new RegExp('\\b(' + t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b', 'i');
+    s = s.replace(re, (m) => { const i = holds.length; holds.push(`<span class="term" data-k="${esc(t)}">${m}</span>`); return ' '+i+' '; });
+  }
+  return s.replace(/ (\d+) /g, (_, i) => holds[+i]);
+}
+function openTerm(key) {
+  const def = GLOSSARY[String(key).toLowerCase()];
+  if (!def) return;
+  $('termBody').innerHTML = `<div class="tb-term">${esc(key)}</div><div class="tb-def">${esc(def)}</div>`;
+  $('termModal').hidden = false; document.body.style.overflow = 'hidden';
+}
+function openGlossary() {
+  const items = Object.entries(GLOSSARY).filter(([k]) => !k.endsWith(' label') && !k.endsWith(' labels') || k==='silver labels' || k==='gold labels')
+    .map(([k,v]) => `<div class="tb-item"><b>${esc(k)}</b> — ${esc(v)}</div>`).join('');
+  $('termBody').innerHTML = `<div class="tb-term">📖 Glossary</div><div class="tb-list">${items}</div>`;
+  $('termModal').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeTerm() { $('termModal').hidden = true; document.body.style.overflow = ''; }
+$('termClose').addEventListener('click', closeTerm);
+$('termModal').addEventListener('click', (e) => { if (e.target === $('termModal')) closeTerm(); });
+$('glossBtn').addEventListener('click', openGlossary);
+document.addEventListener('click', (e) => { const t = e.target.closest('.term'); if (t) openTerm(t.dataset.k); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('termModal').hidden) closeTerm(); });
+
+/* ── protocol: render a readable card AND auto-open a fancy full-page modal ── */
+let lastProtocolHtml = '';
+function protocolCard(ev) {
+  lastProtocolHtml = mdToHtml(ev.markdown || '');
+  const box = add(curStep || 2, 'card result', `<div class="rtitle">✅ Evaluation protocol ready <button class="doc-open" id="docOpen">↗ Open protocol</button></div>
+    <div class="desc">Saved to <code>${esc(ev.output)}</code> — the full protocol opened in a window; press <b>Esc</b> or ✕ to close it.</div>`);
+  const btn = box.querySelector('#docOpen');
+  if (btn) btn.addEventListener('click', openProtocol);
+  openProtocol();   // auto-open
+}
+function openProtocol() {
+  $('protoBody').innerHTML = `<div class="proto-head"><div class="proto-badge">📄</div><div><div class="proto-title">Evaluation Protocol</div><div class="proto-sub">What we settled about your data and how HERO will evaluate it</div></div></div>${lastProtocolHtml}`;
+  $('protoModal').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeProtocol() { $('protoModal').hidden = true; document.body.style.overflow = ''; }
+$('protoClose').addEventListener('click', closeProtocol);
+$('protoModal').addEventListener('click', (e) => { if (e.target === $('protoModal')) closeProtocol(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('protoModal').hidden) closeProtocol(); });
+
+/* ── examples gallery + estimand explanation ── */
+function examplesCard(ev) {
+  const goodPct = Math.round(ev.goodRate * 100), badPct = 100 - goodPct;
+  const cards = (ev.examples || []).map(x => {
+    const fb = x.origUrl && x.origUrl !== x.thumbUrl ? esc(x.origUrl) : '';
+    // If image + fallback both fail, drop the whole card — never show a broken placeholder.
+    const onerr = "if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb='';}else{var c=this.closest('.excard'); if(c) c.remove();}";
+    return `<div class="excard"><img class="exthumb" src="${esc(x.thumbUrl)}" data-fb="${fb}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${onerr}"><div class="exmeta">
+      <div class="excap">“${esc(x.caption)}”</div>
+      <div class="exsub"><span class="exchip ${x.good?'good':'bad'}">${x.good?'good':'not good'}</span> ${x.countGood}/${x.countRatings} raters · ${esc(x.model.replace('MODEL_','M'))}</div>
+    </div></div>`;
+  }).join('');
+  add(curStep||1, 'card result exwrap', `<div class="rtitle">📸 What your data looks like — real examples</div>
+    <div class="sub2">Each row is an <b>image + a machine caption</b>, rated by people for whether the caption is good. Across the dev split, <b>${goodPct}%</b> of captions were rated good (${ev.total.toLocaleString()} captions).</div>
+    <div class="distbar"><div class="g" style="width:${goodPct}%">${goodPct>8?goodPct+'% good':''}</div><div class="b" style="width:${badPct}%">${badPct>8?badPct+'% not':''}</div></div>
+    <div class="exgrid">${cards}</div>`);
+}
+function estimandCard(ev) {
+  add(curStep||1, 'card', `<div class="rtitle">🎯 What the estimand means for <i>this</i> dataset</div>
+    <div class="md" style="font-size:14.5px">
+      <p class="md-p">Now that your data is ready, here's the target in concrete terms:</p>
+      <ul class="md-ul">
+        <li><b>Y = 1</b> means a caption is <b>good</b> (people rated it favourably); <b>Y = 0</b> means not good.</li>
+        <li><b>µ</b> (the ${'<span class="term" data-k="estimand">estimand</span>'}) is the <b>overall fraction of good captions</b> — the model's true good-caption rate.</li>
+        <li>${ev.mode === 'deployment'
+          ? 'You have no ground truth for this round, so HERO estimates µ from your cheap ' + '<span class="term" data-k="silver labels">silver labels</span>' + ', calibrated on ' + '<span class="term" data-k="historical rounds">historical</span>' + ' ' + '<span class="term" data-k="gold labels">gold labels</span>' + ', and returns a ' + '<span class="term" data-k="confidence interval">95% confidence interval</span>' + '.'
+          : 'HERO estimates µ with a ' + '<span class="term" data-k="confidence interval">95% confidence interval</span>' + '; because this is validation data, we also reveal the hidden truth so you can see HERO land on it.'}</li>
+      </ul>
+    </div>`);
+}
+
+/* ── HERO estimate + cost dashboard ── */
+function heroDemoCard(ev) {
+  const row = (name, e, cls) => `<tr class="${cls||''}"><td class="m">${name}</td><td class="est">${p1(e)}</td><td class="est">${ciTxt(e)}</td></tr>`;
+  add(3, 'card result', `<div class="rtitle">📊 <span class="muhat">µ</span> = E[gold] · demo shaped like your data</div>
+    <table class="htable"><thead><tr><th>method</th><th>estimate</th><th>95% CI</th></tr></thead><tbody>
+      ${row('Majority vote', ev.majorityVote)}
+      ${row('HERO-1 (bias↓)', ev.hero1)}
+      ${row('HERO-2 (bias+var↓)', ev.hero2, 'hero1')}
+    </tbody></table>
+    ${ev.muTrue!=null ? `<div class="sub2">True value <b>${(ev.muTrue*100).toFixed(1)}%</b> — majority vote is biased; HERO lands on it. ${ev.numLabelers} labelers calibrated from historical gold.</div>`:''}`);
+}
+function heroOidCard(ev) {
+  structureCard();
+  headlineCard(ev);
+  add(3, 'card tellscard', whatThisTellsYou(ev));
+  figuresCard(ev);
+  reliabilityCard(ev);
+  heroCompareCard();
+  breakdownCard(ev);
+  costDashboard(ev.budget, ev.mode);
+}
+/* Labeler reliability — sensitivity α & specificity β calibrated from historical gold (HERO-draft style). */
+function reliabilityCard(ev) {
+  add(3, 'card', `<div class="rtitle">🎯 Label reliability — calibrated from historical gold</div>
+    <div class="figs">
+      <div class="fig"><div class="fig-h">Sensitivity α vs specificity β</div>${reliabilityScatterSVG(ev.rows)}</div>
+      <div class="fig"><div class="fig-h">Per model (α green · β blue)</div>${reliabilityBarsSVG(ev.rows)}</div>
+    </div>
+    <div class="sub2"><b>Sensitivity α</b> = how often the cheap ${ev.cheapRaters}-rater score says “good” when the caption truly <i>is</i> good. <b>Specificity β</b> = how often it says “not good” when it truly isn't. HERO estimates these from historical gold to de-bias the cheap labels — closer to the ⭐ (top-right) = more reliable.</div>
+    <div class="caveat">⚠️ <b>Demo caveat:</b> OID has <b>no per-rater labeler IDs</b> (its human ratings are pre-aggregated), so this shows the <b>aggregated crowd</b> as a single labeler, calibrated separately per model. <b>True multi-labeler HERO</b> — many distinct labelers co-calibrated, each with its own α/β — needs data with a <code>labeler_id</code> column. Bring that and it works fully (run <code>npm run hero:table</code>, or use the bundled multi-labeler sample).</div>`);
+}
+function reliabilityScatterSVG(rows) {
+  const S=196, padL=42, padB=34, padT=14, padR=14, W=padL+S+padR, H=padT+S+padB, lo=0.4, hi=1.03;
+  const x=v=>padL+(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*S, y=v=>padT+(1-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo))*S;
+  const cols=['var(--s1)','var(--s2)','var(--s3)','var(--accent)'];
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">`;
+  [0.4,0.6,0.8,1].forEach(t=>{
+    s+=`<line x1="${x(t)}" y1="${padT}" x2="${x(t)}" y2="${padT+S}" stroke="var(--border)"/><line x1="${padL}" y1="${y(t)}" x2="${padL+S}" y2="${y(t)}" stroke="var(--border)"/>`;
+    s+=`<text x="${x(t)}" y="${padT+S+13}" text-anchor="middle" font-size="9" fill="var(--faint)">${(t*100).toFixed(0)}</text><text x="${padL-6}" y="${y(t)+3}" text-anchor="end" font-size="9" fill="var(--faint)">${(t*100).toFixed(0)}</text>`;
+  });
+  s+=`<text x="${x(1)}" y="${y(1)-5}" text-anchor="middle" font-size="13">⭐</text>`;
+  s+=`<text x="${padL+S/2}" y="${H-3}" text-anchor="middle" font-size="10" fill="var(--muted)">sensitivity α (%)</text>`;
+  s+=`<text transform="translate(11 ${padT+S/2}) rotate(-90)" text-anchor="middle" font-size="10" fill="var(--muted)">specificity β (%)</text>`;
+  rows.forEach((r,i)=>{ s+=`<circle cx="${x(r.alpha)}" cy="${y(r.beta)}" r="6" fill="${cols[i%4]}"/><text x="${x(r.alpha)+9}" y="${y(r.beta)+4}" font-size="10.5" font-weight="800" fill="var(--ink)">${esc(r.model.replace('MODEL_','M'))}</text>`; });
+  return s+`</svg>`;
+}
+function reliabilityBarsSVG(rows) {
+  const W=330,L=34,R=42,top=8,rowH=40,barH=13,gap=4,pw=W-L-R,H=top+rows.length*rowH;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">`;
+  rows.forEach((r,i)=>{ const y0=top+i*rowH;
+    s+=`<text x="2" y="${y0+rowH/2+2}" font-size="11" font-weight="800" fill="var(--ink)">${esc(r.model.replace('MODEL_','M'))}</text>`;
+    s+=`<rect x="${L}" y="${y0+3}" width="${Math.max(2,r.alpha*pw)}" height="${barH}" rx="3" fill="var(--ok)"/><text x="${L+r.alpha*pw+5}" y="${y0+3+barH-2}" font-size="10" font-weight="700" fill="var(--ink)">${(r.alpha*100).toFixed(0)}</text>`;
+    s+=`<rect x="${L}" y="${y0+3+barH+gap}" width="${Math.max(2,r.beta*pw)}" height="${barH}" rx="3" fill="var(--s1)"/><text x="${L+r.beta*pw+5}" y="${y0+3+2*barH+gap-2}" font-size="10" font-weight="700" fill="var(--ink)">${(r.beta*100).toFixed(0)}</text>`;
+  });
+  return s+`</svg>`;
+}
+/* HERO-1 vs HERO-2 — features and the bias↔variance tradeoff, spelled out. */
+function heroCompareCard() {
+  add(3, 'card', `<div class="rtitle">⚖️ HERO-1 vs HERO-2 — what each buys you</div>
+    <div class="cmp2">
+      <div class="cmp2col h1">
+        <div class="cmp2h"><span class="cmp2tag">HERO-1</span> removes <b>bias</b></div>
+        <ul>
+          <li><b>Problem it fixes:</b> cheap labels are systematically off (a few noisy raters, thresholding).</li>
+          <li><b>How:</b> learns each labeler's <span class="term" data-k="sensitivity">sensitivity</span> α &amp; <span class="term" data-k="specificity">specificity</span> β from <b>historical gold</b>, then solves the corrected score equation.</li>
+          <li><b>Needs:</b> some historical gold labels.</li>
+          <li><b>Result:</b> an (approximately) <b>unbiased</b> µ̂ — but its interval can still be wide.</li>
+        </ul>
+      </div>
+      <div class="cmp2col h2">
+        <div class="cmp2h"><span class="cmp2tag">HERO-2</span> cuts <b>variance</b></div>
+        <ul>
+          <li><b>Problem it fixes:</b> the estimate is unbiased but <b>imprecise</b> (wide CI).</li>
+          <li><b>How:</b> adds a <span class="term" data-k="covariate">covariate</span> control variate — its mean is known precisely from the large history.</li>
+          <li><b>Needs:</b> a covariate correlated with the outcome, plus a large history.</li>
+          <li><b>Result:</b> a <b>tighter CI</b> on top of HERO-1; if the covariate is uninformative it simply <b>falls back to HERO-1</b> (no harm).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cmp2note">🔑 <b>The tradeoff:</b> HERO-1 buys <b>accuracy</b> (fixes bias); HERO-2 buys <b>precision</b> (shrinks the interval). Use HERO-1 whenever you have historical gold; add HERO-2 when you also have a useful covariate — it can only help, gracefully reducing to HERO-1 otherwise.</div>`);
+}
+/* Result figures: method comparison (with CIs) + how HERO moved the estimate. */
+function figuresCard(ev) {
+  const pool = ev.pooled, showTruth = ev.mode !== 'deployment';
+  add(3, 'card', `<div class="rtitle">📈 Results at a glance</div>
+    <div class="figs">
+      <div class="fig"><div class="fig-h">Estimate by method (95% CI)</div>${methodsBarsSVG(pool, showTruth)}</div>
+      <div class="fig"><div class="fig-h">CI width — how precise</div>${ciWidthSVG(pool)}</div>
+    </div>
+    <div class="sub2">Left: each method's estimate with its confidence interval${showTruth?' against the dashed truth line':''}. Right: HERO's interval is far tighter than the naive one — more certainty for less labeling.</div>`);
+}
+/* Horizontal bars: Naive / HERO-1 / HERO-2 (+ Truth) with CI whiskers. */
+function methodsBarsSVG(pool, showTruth) {
+  const rows = [
+    { k:'Naive', e:pool.naive, c:'var(--warn)' },
+    { k:'HERO-1', e:pool.hero1, c:'var(--s3)' },
+    { k:'HERO-2', e:pool.hero2, c:'var(--accent)' },
+  ];
+  const vals = rows.flatMap(r=>[r.e.estimate,r.e.ci[0],r.e.ci[1]]).concat(showTruth?[pool.truth]:[]);
+  let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.2+0.02; lo=Math.max(0,lo-pad); hi=Math.min(1,hi+pad);
+  const W=330,L=58,R=14,top=6,rowH=34,axisH=22,pw=W-L-R,H=top+rows.length*rowH+axisH;
+  const x=v=>L+(v-lo)/(hi-lo)*pw, axisY=top+rows.length*rowH;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">`;
+  [lo,(lo+hi)/2,hi].forEach(t=>{ s+=`<line x1="${x(t)}" y1="${top}" x2="${x(t)}" y2="${axisY}" stroke="var(--border)"/><text x="${x(t)}" y="${axisY+13}" text-anchor="middle" font-size="9" fill="var(--faint)">${(t*100).toFixed(0)}%</text>`; });
+  if (showTruth) s+=`<line x1="${x(pool.truth)}" y1="${top}" x2="${x(pool.truth)}" y2="${axisY}" stroke="var(--ok)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  rows.forEach((r,i)=>{ const cy=top+i*rowH+rowH/2; const bx=x(r.e.estimate);
+    s+=`<text x="2" y="${cy+4}" font-size="11" font-weight="700" fill="var(--ink)">${r.k}</text>`;
+    s+=`<rect x="${L}" y="${cy-7}" width="${bx-L}" height="14" rx="4" fill="${r.c}" opacity=".85"/>`;
+    s+=`<line x1="${x(r.e.ci[0])}" y1="${cy}" x2="${x(r.e.ci[1])}" y2="${cy}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    s+=`<line x1="${x(r.e.ci[0])}" y1="${cy-4}" x2="${x(r.e.ci[0])}" y2="${cy+4}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${x(r.e.ci[1])}" y1="${cy-4}" x2="${x(r.e.ci[1])}" y2="${cy+4}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    s+=`<text x="${bx+6}" y="${cy+4}" font-size="10.5" font-weight="800" fill="var(--ink)">${(r.e.estimate*100).toFixed(1)}%</text>`;
+  });
+  s+=`</svg>`;
+  return s;
+}
+/* Bars of CI width (percentage points) for naive vs HERO. */
+function ciWidthSVG(pool) {
+  const rows=[{k:'Naive',w:(pool.naive.ci[1]-pool.naive.ci[0])*100,c:'var(--warn)'},{k:'HERO-1',w:(pool.hero1.ci[1]-pool.hero1.ci[0])*100,c:'var(--s3)'},{k:'HERO-2',w:(pool.hero2.ci[1]-pool.hero2.ci[0])*100,c:'var(--accent)'}];
+  const max=Math.max(...rows.map(r=>r.w),1); const W=330,L=58,R=44,top=6,rowH=34,axisH=6,pw=W-L-R,H=top+rows.length*rowH+axisH;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">`;
+  rows.forEach((r,i)=>{ const cy=top+i*rowH+rowH/2; const bw=Math.max(3,r.w/max*pw);
+    s+=`<text x="2" y="${cy+4}" font-size="11" font-weight="700" fill="var(--ink)">${r.k}</text>`;
+    s+=`<rect x="${L}" y="${cy-8}" width="${bw}" height="16" rx="4" fill="${r.c}" opacity=".85"/>`;
+    s+=`<text x="${L+bw+6}" y="${cy+4}" font-size="10.5" font-weight="800" fill="var(--ink)">±${(r.w/2).toFixed(1)} pts</text>`;
+  });
+  s+=`</svg>`;
+  return s;
+}
+/* Headline: ONE pooled estimate + CI — HERO's single-number summary. */
+function headlineCard(ev) {
+  const pool = ev.pooled, e = pool.hero1, showTruth = ev.mode !== 'deployment';
+  const anchors = [pool.naive.ci[0], pool.naive.ci[1], e.ci[0], e.ci[1]].concat(showTruth ? [pool.truth] : []);
+  const domLo = Math.min(...anchors) - 0.02, domHi = Math.max(...anchors) + 0.02;
+  add(3, 'card headline', `
+    <div class="hl-top">
+      <div>
+        <div class="hl-label">HERO estimate · <span class="muhat">µ</span> = good-caption rate</div>
+        <div class="headnum">${p1(e)}</div>
+        <div class="hl-ci">95% CI ${ciTxt(e)}</div>
+      </div>
+      <div class="hl-badges">
+        <span class="hlb warn">naive&nbsp;<b>${p1(pool.naive)}</b></span>
+        ${showTruth ? `<span class="hlb ok">truth&nbsp;<b>${p1({estimate:pool.truth})}</b></span>` : `<span class="hlb muted">no ground truth</span>`}
+      </div>
+    </div>
+    ${headlineBarSVG(e, pool.naive, pool.truth, domLo, domHi, showTruth)}`);
+}
+function whatThisTellsYou(ev) {
+  const pool = ev.pooled, e = pool.hero1, showTruth = ev.mode !== 'deployment';
+  const dirWord = e.estimate >= pool.naive.estimate ? 'up' : 'down';
+  const items = [
+    `Your model's true good-caption rate is about <b>${p1(e)}</b> — with 95% confidence it lies in <b>${ciTxt(e)}</b>.`,
+    `The cheap ${ev.cheapRaters}-rater score alone would report only <b>${p1(pool.naive)}</b>; HERO corrects that <b>${dirWord}</b> using historical gold.`,
+    `Tightened further (HERO-2): <b>${p1(pool.hero2)}</b> [${ciTxt(pool.hero2)}].`,
+    showTruth
+      ? `The hidden full-rating truth is <b>${p1({estimate:pool.truth})}</b> — HERO lands within <b>${(Math.abs(e.estimate-pool.truth)*100).toFixed(1)} pts</b>, the naive score is off by ${(Math.abs(pool.naive.estimate-pool.truth)*100).toFixed(1)} pts.`
+      : `<b>No ground truth was used</b> — the interval is your honest uncertainty for this unlabeled round.`,
+    `Pooled over <b>${pool.curPairs.toLocaleString()}</b> captions, calibrated on <b>${(ev.goldPairs||0).toLocaleString()}</b> historical gold items.`,
+  ];
+  return `<div class="tells"><div class="tells-h">📌 What this tells you</div><ul class="tells-ul">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+}
+/* Secondary: per-model breakdown (separate targets), demoted below the headline. */
+function breakdownCard(ev) {
+  const showTruth = ev.mode !== 'deployment';
+  const rows = ev.rows.map(r =>
+    `<tr><td class="m">${esc(r.model)}</td>${showTruth ? `<td class="est">${p1({estimate:r.truth})}</td>` : ''}<td class="est" style="color:var(--warn)">${p1({estimate:r.naiveCheap})}</td>
+      <td class="est" style="color:var(--s3)">${p1(r.hero1)}<div class="desc">${ciTxt(r.hero1)}</div></td></tr>`).join('');
+  add(3, 'card', `<div class="rtitle">🔎 By model <span class="tagi">optional breakdown · separate targets</span></div>
+    <table class="htable"><thead><tr><th>model</th>${showTruth ? '<th>truth</th>' : ''}<th>naive</th><th>HERO (95% CI)</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="plot">${forestPlotSVG(ev.rows, showTruth)}</div>
+    <div class="legend"><span><i class="dot" style="background:var(--s3)"></i>HERO ● + 95% CI</span><span><i class="dot" style="background:var(--panel);border:2px solid var(--warn)"></i>naive (cheap)</span>${showTruth ? '<span><i class="tick" style="background:var(--ok)"></i>truth</span>' : ''}</div>
+    <div class="sub2">Each model evaluated on its own (a separate µ), not as a labeler. Useful for comparing models — but the headline above is the single evaluation number.</div>`);
+}
+/* Single horizontal scale: naive ○ → HERO ● + CI [→ truth │ in validation]. */
+function headlineBarSVG(hero, naive, truth, lo, hi, showTruth=true) {
+  lo = Math.max(0, lo); hi = Math.min(1, hi);
+  const W=300,L=8,R=8,H=44,y=20,pw=W-L-R, x=v=>L+(v-lo)/(hi-lo)*pw;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">`;
+  s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--border)"/>`;
+  [lo,(lo+hi)/2,hi].forEach(t=>{ s+=`<text x="${x(t)}" y="${H-4}" text-anchor="middle" font-size="9" fill="var(--faint)">${(t*100).toFixed(0)}%</text>`; });
+  s+=`<line x1="${x(hero.ci[0])}" y1="${y}" x2="${x(hero.ci[1])}" y2="${y}" stroke="var(--s3)" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;
+  if (showTruth) s+=`<line x1="${x(truth)}" y1="${y-11}" x2="${x(truth)}" y2="${y+11}" stroke="var(--ok)" stroke-width="2.5"/>`;
+  s+=`<circle cx="${x(naive.estimate)}" cy="${y}" r="4.5" fill="var(--panel)" stroke="var(--warn)" stroke-width="2"/>`;
+  s+=`<circle cx="${x(hero.estimate)}" cy="${y}" r="6" fill="var(--s3)"/>`;
+  s+=`</svg>`;
+  return s;
+}
+function costDashboard(b, mode) {
+  const maxCost = Math.max(b.humanOnlyCost, 1);
+  const w = (cost) => Math.max(3, cost / maxCost * 100);
+  add(3, 'card bud', `<div class="rtitle">💰 Cost for this round — human-only vs HERO</div>
+    <div class="bud-hero">
+      <div class="bud-save">
+        <div class="bud-save-n">${money(b.saved)}</div>
+        <div class="bud-save-l">saved on this round · <b>${(b.savedPct*100).toFixed(0)}% less</b> than paying humans to label it</div>
+      </div>
+      <div class="bud-cmp">
+        <div class="bcrow"><span class="bck">Human-only</span><div class="bctrack"><div class="bcbar warn" style="width:${w(b.humanOnlyCost)}%"></div></div><span class="bcv">${money(b.humanOnlyCost)}</span></div>
+        <div class="bcsub">pay humans to gold-label all <b>${b.nItems.toLocaleString()}</b> items</div>
+        <div class="bcrow"><span class="bck">HERO</span><div class="bctrack"><div class="bcbar ok" style="width:${w(b.heroTotalCost)}%"></div></div><span class="bcv">${money(b.heroTotalCost)}</span></div>
+        <div class="bcsub">AI/VLM-label all ${b.nItems.toLocaleString()} items (no gold) + run HERO; reuse historical gold (free)</div>
+      </div>
+    </div>
+    <div class="bud-formula">
+      <div class="bf-h">How it's calculated · current round only (n = ${b.nItems.toLocaleString()} items)</div>
+      <div class="bf-row"><span>Human-only (direct gold eval)</span><span>= n × $${b.costPerHuman.toFixed(2)} = <b>${money(b.humanOnlyCost)}</b></span></div>
+      <div class="bf-row"><span>HERO · AI/VLM silver labels</span><span>= n × $${b.costPerAi.toFixed(3)} = ${money(b.heroAiCost)}</span></div>
+      <div class="bf-row"><span>HERO · run estimator</span><span>= ${b.computeMs} ms ≈ ${money(b.heroComputeCost)}</span></div>
+      <div class="bf-row"><span>HERO · new human gold</span><span>= <b>$0</b> (none needed — reuses historical gold)</span></div>
+      <div class="bf-row total"><span>HERO total</span><span>= <b>${money(b.heroTotalCost)}</b> &nbsp;→&nbsp; saved <b>${money(b.saved)}</b></span></div>
+    </div>
+    <div class="foot">Historical gold is a <b>sunk cost</b> (you have it either way), so it isn't counted. Per item: <b>$${b.costPerHuman.toFixed(2)}</b> human vs <b>$${b.costPerAi.toFixed(3)}</b> AI (both editable on the landing). The current round needs <b>no gold</b> — HERO reuses history to calibrate, so the only new cost is AI/VLM silver labeling.</div>`);
+}
+
+/* ── event router ── */
+function onEvent(ev) {
+  if (ev.type === 'phase') { setPhase(ev.step); return; }
+  const step = curStep || 1;
+  if (ev.type === 'report' || ev.type === 'thought') add(step, 'step md', `<span class="md-ic">${ev.type==='report'?'📋':'💬'}</span><div class="md">${mdToHtml(ev.text)}</div>`);
+  else if (ev.type === 'tool-call') add(step, 'step tool', '🔧 <code>' + esc(ev.name) + '</code>');
+  else if (ev.type === 'note') add(step, 'step note', 'ℹ ' + esc(ev.text));
+  else if (ev.type === 'examples') examplesCard(ev);
+  else if (ev.type === 'estimand-explain') estimandCard(ev);
+  else if (ev.type === 'gate') { const box = add(step, 'card gate', `<div class="gate-q">🚦 ${esc(ev.question)}</div>`); const row = document.createElement('div'); row.className='gate-row'; ev.options.forEach((o,i)=>{ const b=document.createElement('button'); if(i===0) b.className='go'; b.textContent=o.label; b.addEventListener('click',()=>answer(o.label, box)); row.appendChild(b); }); box.appendChild(row); }
+  else if (ev.type === 'decision') { const box = add(step, 'card ask', `<div class="qh">🧑‍⚖️ ${esc(ev.question)}</div>`); options(box, ev.options, (l)=>answer(l,box)); if (/how many pairs/i.test(ev.question)) addCustomCount(box); }
+  else if (ev.type === 'question') { const prog = ev.total ? `<span class="qprog">Question ${ev.number} of ${ev.total}</span>` : ''; const box = add(step, 'card q', `<div class="qh">❓ <span class="num">Q${ev.number}</span> · ${esc(ev.title)} ${prog}</div><div class="qq">${glossarize(ev.question)}</div>`); options(box, ev.options, (l)=>answer(l,box), true); }
+  else if (ev.type === 'result') {
+    const rows = (ev.sample||[]).map(r => `<tr><td>${esc(r.text||'—')}</td><td>${chip(r.silverLabel||'—')}</td><td>${chip(r.humanLabel||'—')}</td></tr>`).join('');
+    add(step, 'card result', `<div class="rtitle">✅ Extracted ${ev.pairs} pairs — ${ev.withSilver} silver, ${ev.withHuman} human</div>
+      <div class="desc"><code>${esc(ev.output)}</code></div>
+      <table><thead><tr><th>text</th><th>silver</th><th>human</th></tr></thead><tbody>${rows}</tbody></table>`);
+  }
+  else if (ev.type === 'protocol') protocolCard(ev);
+  else if (ev.type === 'hero-result') heroDemoCard(ev);
+  else if (ev.type === 'hero-oid-result') heroOidCard(ev);
+  else if (ev.type === 'done') {
+    finishAll();
+    const deployBtn = mode === 'validation' ? `<button class="deploybtn" id="toDeploy">🚀 Proceed to deployment mode — estimate a round with no ground truth ▸</button>` : '';
+    $('finalMsg').innerHTML = `<div class="done-final">✅ Workflow complete — dataset · protocol · HERO estimate + budget are ready</div>${deployBtn}`;
+    const db = $('toDeploy'); if (db) db.addEventListener('click', proceedToDeployment);
+    es && es.close(); $('run').disabled = false;
+  }
+  else if (ev.type === 'error') { running = false; clearBrewing(); add(curStep||1, 'step err', '⚠ ' + esc(ev.message)); es && es.close(); $('run').disabled = false; }
+  // Keep the "brewing…" indicator pinned below the latest content while the agent works.
+  if (ev.type === 'decision' || ev.type === 'question') { awaitingUser = true; clearBrewing(); }
+  else if (ev.type !== 'phase' && ev.type !== 'done' && ev.type !== 'error') ensureBrewing(curStep);
+}
+
+async function run() {
+  $('startErr').textContent = ''; $('run').disabled = true; $('deployNote').hidden = true;
+  const label = $('run').textContent; $('run').textContent = 'Starting…';
+  if (es) es.close();
+  const ch = parseFloat($('costPerHuman').value), ca = parseFloat($('costPerAi').value);
+  const body = { mock: $('mock').checked, mode };
+  if (ch > 0) body.costPerHuman = ch;
+  if (ca > 0) body.costPerAi = ca;
+  if (zipB64) body.zipBase64 = zipB64;
+  else if (mode === 'deployment' && !deployFromValidation) { $('startErr').textContent = 'Please upload your dataset .zip above for deployment.'; $('run').disabled = false; $('run').textContent = label; return; }
+  else body.dir = defaultDir;
+  deployFromValidation = false;
+  let resp, data;
+  try { resp = await fetch('/api/flow/start', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) }); data = await resp.json(); }
+  catch (e) { $('startErr').textContent = 'network error — is the server running?'; $('run').disabled = false; $('run').textContent = label; return; }
+  $('run').textContent = label; $('run').disabled = false;
+  if (!resp.ok) { $('startErr').textContent = 'error: ' + (data.error || resp.status); return; }
+
+  // Success → move from the landing page into the 3-step workflow.
+  showWorkflow();
+  $('wfMode').textContent = (mode === 'deployment' ? '🚀 Real-world deployment' : '🔬 Validation') + (data.mock ? ' · mock' : '');
+  $('finalMsg').innerHTML = ''; awaitingUser = false; clearBrewing(); resetBodies();
+  for (let s=1;s<=3;s++){ const col=$('col'+s); col.classList.remove('active','done'); const pill=$('pill'+s); pill.className='pill'; pill.textContent='Pending'; }
+  $('rail').style.width = '0%';
+  curStep = 0; resetStepper(); focusStep(1);   // Step 1 is the centered panel; others minimized in the stepper
+  running = true; runId = data.runId;
+  $('statusText').textContent = data.mock ? 'running (mock)…' : 'running…';
+  es = new EventSource('/api/flow/stream?runId=' + runId);
+  es.onmessage = (m) => onEvent(JSON.parse(m.data));
+  es.onerror = () => { $('statusText').textContent = ''; };
+}
+$('run').addEventListener('click', run);
+// Render the persistent scaffolding immediately (poster, purpose blocks, hint),
+// independent of the config fetch, so the HERO poster is always visible.
+updateHint(); resetBodies(); posterCard();
+loadConfig();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+{
+  "name": "dsh-model-eval",
+  "version": "0.0.1",
+  "description": "A very simple model-evaluation agent built on the DeepSeek Harness: labels caption-image pairs with DeepSeek vision, then defers to a human with probability 0.5.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek",
+    "model-evaluation",
+    "human-in-the-loop",
+    "vision"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "workflow": "tsx src/workflow-server.ts",
+    "hero": "tsx src/hero-server.ts",
+    "prep": "tsx src/prep-server.ts",
+    "grill": "tsx src/grill-server.ts",
+    "clean": "tsx src/clean-cli.ts",
+    "clean-ui": "tsx src/clean-server.ts",
+    "eval": "tsx src/cli.ts",
+    "agent": "tsx src/agent-cli.ts",
+    "ui": "tsx src/server.ts",
+    "agent-ui": "tsx src/agent-server.ts",
+    "batch": "tsx src/batch-server.ts",
+    "test:agent": "tsx tests/agent-loop.test.ts",
+    "test:hero": "tsx tests/hero.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "tsx src/check-labelers.ts",
+    "hero:oid": "tsx src/hero-oid-cli.ts",
+    "hero:table": "tsx src/hero-table-cli.ts",
+    "test:table": "tsx tests/labeler-adapter.test.ts"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-agent": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-agent-loop": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-anonymous-user-id": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-atomic-write": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-attachment": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-brand": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-code-runtime": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-credentials": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-invariants": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-launch-environment": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-llm": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-llm-deepseek": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-scope": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-session": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-session-persistence": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-settings": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-system-prompt": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-timeout": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-tools": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.1.1-rc.2",
+    "@deepseek-ai/dsh-user-approval": "0.1.1-rc.2",
+    "adm-zip": "^0.5.16",
+    "dotenv": "^17.4.2",
+    "image-size": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/adm-zip": "^0.5.7",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

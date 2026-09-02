@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cleaning Agent</title>
+<style>
+  :root { --bg:#f7f7f8; --panel:#fff; --ink:#1a1a1f; --muted:#6b7280; --border:#e5e7eb;
+    --accent:#4f46e5; --accent-ink:#fff; --chip:#f3f4f6; --tool:#4f46e5; --ask:#b45309; --ok:#15803d; --no:#b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --panel:#17171c; --ink:#e8e8ea; --muted:#9aa0a6; --border:#2a2a31;
+    --accent:#7c72ff; --accent-ink:#0e0e11; --chip:#22222a; --tool:#a5b4fc; --ask:#fbbf24; --ok:#4ade80; --no:#f87171; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:820px; margin:0 auto; padding:28px 20px 64px; }
+  h1 { font-size:20px; margin:0 0 2px; }
+  .sub { color:var(--muted); margin:0 0 18px; font-size:13px; }
+  .banner { font-size:13px; padding:8px 12px; border-radius:8px; margin-bottom:16px; border:1px solid var(--border); background:var(--chip); }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  label { font-weight:600; font-size:13px; }
+  input[type=text] { padding:9px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; min-width:220px; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  button { font:inherit; font-weight:600; border:1px solid var(--border); border-radius:8px; padding:9px 15px; cursor:pointer; background:var(--panel); color:var(--ink); }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
+  button:disabled { opacity:.5; cursor:default; }
+  .switch { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:13px; }
+  .preview { font-size:13px; color:var(--muted); }
+  .preview b { color:var(--ink); }
+  .step { font-size:13px; padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); margin-top:6px; }
+  .step.tool code { color:var(--tool); font-weight:700; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:11px; color:var(--muted); word-break:break-all; }
+  .ask { border:1px solid var(--ask); border-radius:10px; padding:12px; margin-top:8px; background:color-mix(in srgb, var(--ask) 8%, var(--bg)); }
+  .opts { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--chip); }
+  .done { color:var(--ok); font-weight:700; }
+  .err { color:var(--no); }
+  code { background:var(--chip); padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cleaning Agent</h1>
+  <p class="sub">The agent inspects your benchmark folder, then asks YOU the decisions — which column is the caption, whether to drop uncaptioned images — before writing the cleaned dataset.</p>
+  <div class="banner" id="banner">Loading…</div>
+
+  <div class="panel">
+    <div class="row">
+      <label>Benchmark folder <input type="text" id="dir" value="benchmark" /></label>
+      <label class="switch"><input type="checkbox" id="mock" /> Mock (free)</label>
+      <button class="primary" id="run">Start cleaning agent</button>
+      <span class="muted" id="status"></span>
+    </div>
+    <div id="preview" class="preview" style="margin-top:12px"></div>
+  </div>
+
+  <div class="panel" id="feedPanel" style="display:none"><div id="feed"></div></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let runId = null, es = null;
+const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chip = (l) => `<span class="chip">${esc(l)}</span>`;
+
+async function loadConfig() {
+  const cfg = await (await fetch('/api/config')).json();
+  $('mock').checked = !cfg.hasKey; $('mock').disabled = !cfg.hasKey;
+  $('dir').value = cfg.defaultDir || 'benchmark';
+  $('banner').innerHTML = cfg.hasKey
+    ? 'DeepSeek key loaded. The agent orchestration is a real (small) model run; toggle <b>Mock</b> for a free demo. Analysis + writing are always real.'
+    : 'No key — <b>mock</b> mode: a scripted model drives the questions, but the analysis and the file it writes are real.';
+}
+
+function add(cls, html) { const d = document.createElement('div'); d.className = 'step ' + cls; d.innerHTML = html; $('feed').appendChild(d); return d; }
+
+function onEvent(ev) {
+  if (ev.type === 'thought') add('thought', '💬 ' + esc(ev.text));
+  else if (ev.type === 'tool-call') add('tool', `🔧 <code>${esc(ev.name)}</code> <span class="mono">${esc(ev.args||'')}</span>`);
+  else if (ev.type === 'decision') {
+    const box = add('ask', `🧑‍⚖️ <b>${esc(ev.question)}</b><div class="opts"></div>`);
+    const opts = box.querySelector('.opts');
+    ev.options.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.textContent = o + (i === 0 ? '  ⭐' : '');
+      b.addEventListener('click', async () => {
+        box.querySelectorAll('button').forEach(x => x.disabled = true);
+        await fetch('/api/clean/answer', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ runId, choice: o }) });
+        box.insertAdjacentHTML('beforeend', `<div style="margin-top:8px">🧑 you chose: ${chip(o)}</div>`);
+      });
+      opts.appendChild(b);
+    });
+  }
+  else if (ev.type === 'done') { add('done', '✅ finished — cleaned dataset written to <code>&lt;folder&gt;/cleaned/</code>'); es && es.close(); $('run').disabled = false; }
+  else if (ev.type === 'error') { add('err', '⚠ ' + esc(ev.message)); es && es.close(); $('run').disabled = false; }
+}
+
+async function run() {
+  $('run').disabled = true; $('status').textContent = ''; $('feed').innerHTML = ''; $('feedPanel').style.display = 'block'; $('preview').innerHTML = '';
+  if (es) es.close();
+  const resp = await fetch('/api/clean/start', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ dir: $('dir').value, mock: $('mock').checked }) });
+  const data = await resp.json();
+  if (!resp.ok) { $('status').textContent = 'error: ' + (data.error || resp.status); $('run').disabled = false; return; }
+  runId = data.runId;
+  const p = data.preview;
+  $('preview').innerHTML = `Detected: <b>${p.images}</b> images · annotation: <b>${esc(p.annotationFile||'none')}</b> · columns: ${p.columns.map(c => `<code>${esc(c.key)}</code>`).join(' ')}<br>guessed → image=<b>${esc(p.detected.image||'—')}</b>, text=<b>${esc(p.detected.text||'—')}</b>, silver=<b>${esc(p.detected.silver||'—')}</b>, human=<b>${esc(p.detected.human||'—')}</b>`;
+  es = new EventSource('/api/clean/stream?runId=' + runId);
+  es.onmessage = (m) => onEvent(JSON.parse(m.data));
+}
+
+$('run').addEventListener('click', run);
+loadConfig();
+</script>
+</body>
+</html>
