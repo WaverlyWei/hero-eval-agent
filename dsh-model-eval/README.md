@@ -53,6 +53,8 @@ The overall agent chains all three steps. Start with the Open Images data alread
 npm run workflow       # then open http://127.0.0.1:5179
 ```
 
+Paste your DeepSeek API key on the landing page to run the real agents; the app keeps it in memory for that local run and does not write `.env`. Mock mode still runs all three agents for free.
+
 Produces `<dir>/cleaned/dataset.jsonl`, `<dir>/PROTOCOL.md`, **and** HERO estimates. A **Mock** toggle runs all three agents for free (the files they write and the estimates are real). Each step is also runnable on its own (`npm run prep`, `npm run grill`, `npm run hero:oid`); all share one implementation in [`src/flows.ts`](src/flows.ts).
 
 **Step 3 auto-detects real data.** Point the workflow (or `npm run hero:oid`) at the **OID Rated Image Captions v2** folder and HERO runs on your real captions via [`src/oid-adapter.ts`](src/oid-adapter.ts): estimand µ = each model's true good-caption rate, current round scored cheaply (few raters), calibrated from historical full-rating gold. Any other folder falls back to a synthetic dataset shaped like yours.
@@ -171,11 +173,10 @@ Requires **Node 22+**.
 
 ```bash
 npm install
-cp .env.example .env      # then paste your key into .env
+npm run workflow
 ```
 
-Get a key at [platform.deepseek.com](https://platform.deepseek.com). `.env` is
-gitignored, so your key is never committed.
+The workflow asks for your DeepSeek API key in the browser. CLI entry points can still use `cp .env.example .env` if you prefer environment-based setup.
 
 ## Usage
 

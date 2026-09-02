@@ -15,12 +15,12 @@ The agent walks you through three steps in one run:
 ```bash
 cd dsh-model-eval
 npm install
-cp .env.example .env        # then paste your DeepSeek key into .env
 npm run workflow            
 ```
 
 In the app: choose **Validation** and click **Proceed with the Open Images data in this repository**, or upload
-your own dataset `.zip` for a custom run. Deployment mode always asks for your own `.zip`.
+your own dataset `.zip` for a custom run. Paste your DeepSeek API key on the landing page, or use Mock for a free run.
+Deployment mode always asks for your own `.zip`.
 `Mock (free)` mode runs the whole workflow with no API key; the files and estimates are real.
 
 ## Two demos
@@ -42,6 +42,6 @@ your own dataset `.zip` for a custom run. Deployment mode always asks for your o
 
 See [`dsh-model-eval/README.md`](dsh-model-eval/README.md) for full details.
 
-> The DeepSeek API key is **not** in this repo (`.env` is gitignored). Each user pastes their own key
-> into `dsh-model-eval/.env`. Historical gold in OID is reused as a sunk cost; the cost dashboard counts
+> The DeepSeek API key is **not** in this repo. The workflow lets each user paste a key into the local
+> landing page for that run only. Historical gold in OID is reused as a sunk cost; the cost dashboard counts
 > only current-round labeling (human vs AI/VLM).

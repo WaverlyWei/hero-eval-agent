@@ -61,6 +61,19 @@
   .costin input { width:76px; border:none; background:transparent; color:var(--ink); font:inherit; font-weight:800; }
   .costin input:focus { outline:none; }
   .costhint { font-size:11.5px; font-weight:400; color:var(--muted); }
+  .keybox { display:grid; gap:10px; border:1px solid var(--border); border-radius:14px; padding:14px 16px; background:var(--panel); box-shadow:var(--shadow); margin-bottom:16px; }
+  .keybox.ready { border-color:color-mix(in srgb,var(--ok) 45%,var(--border)); background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 6%,var(--panel)),var(--panel)); }
+  .keybox.mocking { background:var(--panel-2); }
+  .keyhead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .keytitle { font-size:14.5px; font-weight:820; color:var(--ink); }
+  .keycopy { font-size:12.5px; color:var(--muted); line-height:1.45; max-width:680px; }
+  .keyrow { display:grid; grid-template-columns:1fr auto; gap:8px; }
+  .keyrow input { min-width:0; width:100%; padding:12px 13px; border:1px solid var(--border-strong); border-radius:10px; background:var(--panel-2); color:var(--ink); font:inherit; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; }
+  .keyrow input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent); }
+  .keytoggle { padding:10px 14px; white-space:nowrap; }
+  .keystatus { font-size:12.5px; color:var(--muted); }
+  .keybox.ready .keystatus { color:var(--ok); font-weight:700; }
+  @media (max-width:560px){ .keyrow { grid-template-columns:1fr; } .keytoggle { width:100%; } }
   .startrow { display:flex; align-items:center; gap:16px; margin-top:14px; }
   .startrow .switch { margin-left:auto; }
   /* Paper citation — prominent, clickable, top of landing */
@@ -562,6 +575,21 @@
     </div>
     <input type="file" id="zip" accept=".zip,application/zip" hidden />
     <div class="hint" id="uploadHint"></div>
+    <div class="section-label">3 · Add your API key</div>
+    <div class="keybox" id="keyBox">
+      <div class="keyhead">
+        <div>
+          <div class="keytitle">Paste your DeepSeek API key to get started</div>
+          <div class="keycopy">Used only by this local browser session. It is not written to .env, Git, or the repository.</div>
+        </div>
+        <span class="keystatus" id="keyStatus">Waiting for key</span>
+      </div>
+      <div class="keyrow">
+        <input id="apiKey" type="password" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste DeepSeek API key" />
+        <button class="wf-btn keytoggle" id="toggleKey" type="button">Show</button>
+      </div>
+    </div>
+    <div class="section-label">4 · Estimate cost</div>
     <div class="costfields">
       <label class="costfield">💵 Cost to <b>human</b>-label one item
         <span class="costin">$<input type="number" id="costPerHuman" min="0" step="0.01" value="0.50" /></span>
@@ -572,7 +600,7 @@
       <span class="costhint">Cost is only the <b>current round</b> (historical gold is reused, free). Budget = <b>human-only</b> (pay humans to gold-label the round) vs <b>HERO</b> (AI-label it + run HERO).</span>
     </div>
     <div class="startrow">
-      <label class="switch"><input type="checkbox" id="mock" /> Mock (free)</label>
+      <label class="switch"><input type="checkbox" id="mock" /> Use Mock (free, no API key)</label>
       <button class="primary big" id="run">Start workflow ▸</button>
       <span class="status err" id="startErr"></span>
     </div>
@@ -638,7 +666,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let zipB64 = null, runId = null, es = null, curStep = 0;
-let mode = 'validation', dataSource = 'repo', awaitingUser = false, running = false, defaultDir = 'benchmark_samples/caption-quality-mini', deployFromValidation = false;
+let mode = 'validation', dataSource = 'repo', hasEnvKey = false, awaitingUser = false, running = false, defaultDir = 'benchmark_samples/caption-quality-mini', deployFromValidation = false;
 const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chip = (l) => `<span class="chip">${esc(l)}</span>`;
 const p1 = (e) => (e.estimate*100).toFixed(1) + '%';
@@ -713,6 +741,19 @@ function chooseRepoData() {
   setDataSource('repo');
   $('startErr').textContent = '';
 }
+function getApiKey() {
+  return $('apiKey').value.trim();
+}
+function updateKeyState() {
+  const hasPastedKey = Boolean(getApiKey());
+  const useMock = $('mock').checked;
+  $('keyBox').classList.toggle('ready', !useMock && (hasPastedKey || hasEnvKey));
+  $('keyBox').classList.toggle('mocking', useMock);
+  if (useMock) $('keyStatus').textContent = 'Mock mode';
+  else if (hasPastedKey) $('keyStatus').textContent = 'Key ready for this run';
+  else if (hasEnvKey) $('keyStatus').textContent = 'Using local environment key';
+  else $('keyStatus').textContent = 'Paste a key or use Mock';
+}
 document.querySelectorAll('.modeopt').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.modeopt').forEach(x => x.classList.remove('sel'));
   b.classList.add('sel'); mode = b.dataset.mode;
@@ -725,17 +766,32 @@ document.querySelectorAll('.modeopt').forEach(b => b.addEventListener('click', (
 
 async function loadConfig() {
   const cfg = await (await fetch('/api/config')).json();
-  $('mock').checked = !cfg.hasKey; $('mock').disabled = !cfg.hasKey;
+  hasEnvKey = Boolean(cfg.hasKey);
+  $('mock').checked = false; $('mock').disabled = false;
+  $('apiKey').placeholder = hasEnvKey ? 'Optional: paste a different key for this run' : 'Paste DeepSeek API key';
   defaultDir = cfg.defaultDir || defaultDir;
   $('repoDataPath').textContent = defaultDir.includes('OID-rated-image-caption') ? 'OID Rated Image Captions v2 in this checkout' : 'Repository sample auto-detected';
-  $('banner').innerHTML = cfg.hasKey
-    ? '🔑 DeepSeek key loaded — real agent run, or toggle <b>Mock</b> for free.'
-    : '🧪 No key — <b>mock</b> drives all three agents free; the files and estimates are real.';
+  $('banner').innerHTML = hasEnvKey
+    ? '🔑 DeepSeek key loaded — paste another key below to override, or use <b>Mock</b> for free.'
+    : '🔑 Paste your DeepSeek API key below to run real agents, or use <b>Mock</b> for free.';
   if (mode === 'validation' && !zipB64) setDataSource('repo');
   else setDataSource(dataSource);
+  updateKeyState();
   updateHint(); resetBodies(); posterCard();
 }
 $('repoData').addEventListener('click', chooseRepoData);
+$('apiKey').addEventListener('input', () => {
+  if (getApiKey()) $('mock').checked = false;
+  updateKeyState();
+  $('startErr').textContent = '';
+});
+$('mock').addEventListener('change', updateKeyState);
+$('toggleKey').addEventListener('click', () => {
+  const input = $('apiKey');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('toggleKey').textContent = show ? 'Hide' : 'Show';
+});
 $('dropZip').addEventListener('click', () => $('zip').click());
 $('zip').addEventListener('change', () => {
   const f = $('zip').files[0]; if (!f) return;
@@ -1352,7 +1408,13 @@ async function run() {
   const label = $('run').textContent; $('run').textContent = 'Starting…';
   if (es) es.close();
   const ch = parseFloat($('costPerHuman').value), ca = parseFloat($('costPerAi').value);
+  const apiKey = getApiKey();
+  if (!$('mock').checked && !apiKey && !hasEnvKey) {
+    $('startErr').innerHTML = 'Paste your DeepSeek API key above, or turn on <b>Mock</b> for a free run.';
+    $('run').disabled = false; $('run').textContent = label; updateKeyState(); return;
+  }
   const body = { mock: $('mock').checked, mode };
+  if (!$('mock').checked && apiKey) body.apiKey = apiKey;
   if (ch > 0) body.costPerHuman = ch;
   if (ca > 0) body.costPerAi = ca;
   if (zipB64) body.zipBase64 = zipB64;

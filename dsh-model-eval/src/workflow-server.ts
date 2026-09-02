@@ -48,6 +48,10 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
   const t = Buffer.concat(chunks).toString('utf8'); return t ? (JSON.parse(t) as Record<string, unknown>) : {}
 }
 const sendJson = (res: ServerResponse, s: number, b: unknown): void => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)) }
+const pastedApiKey = (body: Record<string, unknown>): string | undefined => {
+  const key = typeof body.apiKey === 'string' ? body.apiKey.trim() : ''
+  return key ? key : undefined
+}
 
 async function resolveRoot(dir: string): Promise<string> {
   try {
@@ -118,16 +122,29 @@ async function main(): Promise<void> {
           } catch (e) { sendJson(res, 400, { error: e instanceof Error ? e.message : String(e) }); return }
 
           try { inspectDataset(dir) } catch (e) { sendJson(res, 400, { error: e instanceof Error ? e.message : String(e) }); return }
-          const mock = body.mock === true || !hasKey
+          const apiKey = pastedApiKey(body)
+          const mock = body.mock === true || !(process.env.DEEPSEEK_API_KEY || apiKey)
           const costPerHuman = typeof body.costPerHuman === 'number' && body.costPerHuman > 0 ? body.costPerHuman : undefined
           const costPerAi = typeof body.costPerAi === 'number' && body.costPerAi > 0 ? body.costPerAi : undefined
           const runId = randomUUID()
           const run: FlowRun = { events: [], subscriber: null, pendingResolve: null, done: false }
           runs.set(runId, run)
           void (async () => {
-            try { await runWorkflow(run, dir, mock, mode, costPerHuman, costPerAi); push(run, { type: 'done' }) }
+            const previousKey = process.env.DEEPSEEK_API_KEY
+            const usingPastedKey = !mock && Boolean(apiKey)
+            try {
+              // Keep pasted keys in memory only, scoped to this local workflow run.
+              if (usingPastedKey && apiKey) process.env.DEEPSEEK_API_KEY = apiKey
+              await runWorkflow(run, dir, mock, mode, costPerHuman, costPerAi); push(run, { type: 'done' })
+            }
             catch (err) { push(run, { type: 'error', message: err instanceof Error ? err.message : String(err) }) }
-            finally { run.done = true; run.subscriber?.end() }
+            finally {
+              if (usingPastedKey) {
+                if (previousKey) process.env.DEEPSEEK_API_KEY = previousKey
+                else delete process.env.DEEPSEEK_API_KEY
+              }
+              run.done = true; run.subscriber?.end()
+            }
           })()
           sendJson(res, 200, { runId, mock, dir })
           return
@@ -155,7 +172,7 @@ async function main(): Promise<void> {
   })
   server.listen(PORT, '127.0.0.1', () => {
     process.stdout.write(`\n  eval-agent workflow UI  →  http://127.0.0.1:${PORT}\n`)
-    process.stdout.write(hasKey ? '  DeepSeek key: loaded (toggle Mock for a free end-to-end run)\n\n' : '  no key — MOCK mode (inspection, extraction, facts, and protocol are all real)\n\n')
+    process.stdout.write(hasKey ? '  DeepSeek key: loaded (paste another on the landing page to override, or use Mock)\n\n' : '  paste a DeepSeek key on the landing page, or use Mock for a free run\n\n')
   })
 }
 
