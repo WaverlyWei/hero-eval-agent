@@ -284,6 +284,7 @@
   .data-options.deploy { grid-template-columns:1fr; }
   .repo-option { text-align:left; display:flex; flex-direction:column; justify-content:center; gap:8px; min-height:156px; padding:21px 22px; border:1.5px solid var(--border-strong); border-radius:18px; background:var(--panel); color:var(--ink); cursor:pointer; transition:.15s; }
   .repo-option:hover { border-color:var(--accent); }
+  .repo-option:focus-visible { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent); }
   .repo-option.sel { border-color:var(--ok); background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 8%,var(--panel)),var(--panel)); box-shadow:0 4px 16px color-mix(in srgb,var(--ok) 18%,transparent); }
   .repo-option[hidden] { display:none; }
   .repo-top { display:flex; align-items:flex-start; gap:11px; }
@@ -291,6 +292,8 @@
   .repo-title { font-size:17px; font-weight:820; line-height:1.25; letter-spacing:-.01em; }
   .repo-desc { font-size:13px; line-height:1.45; color:var(--muted); font-weight:500; }
   .repo-path { display:inline-flex; width:fit-content; max-width:100%; padding:4px 9px; border-radius:8px; background:var(--chip); color:var(--muted); font-size:11.5px; font-weight:750; }
+  .repo-cta { display:inline-flex; width:fit-content; max-width:100%; color:var(--ok); font-size:12.5px; font-weight:820; }
+  .repo-option:hover .repo-cta { text-decoration:underline; text-underline-offset:3px; }
   .drop.huge.sel { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 6%,var(--panel-2)); }
   @media (max-width:760px){ .data-options { grid-template-columns:1fr; } }
   .hint { color:var(--muted); background:var(--chip); border:1px solid var(--border); border-radius:12px; padding:12px 15px; margin-bottom:18px; }
@@ -479,7 +482,9 @@
   .deploy-note { font-size:14px; padding:12px 15px; margin-bottom:10px; border-radius:11px; background:color-mix(in srgb,var(--s3) 12%,var(--panel)); border:1px solid color-mix(in srgb,var(--s3) 40%,var(--border)); color:var(--ink); }
   .deploy-note[hidden] { display:none; }
   .drop.flash { animation:dropflash 1.6s ease; }
+  .keybox.flash { animation:keyflash 1.5s ease; }
   @keyframes dropflash { 0%,100%{ box-shadow:none; } 30%{ box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 40%,transparent); border-color:var(--accent); } }
+  @keyframes keyflash { 0%,100%{ box-shadow:var(--shadow); } 30%{ box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 34%,transparent), var(--shadow-lg); border-color:var(--accent); } }
   .custcount { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted); flex-wrap:wrap; }
   .custcount input { width:110px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px; font:inherit; background:var(--panel-2); color:var(--ink); }
   .custcount button { padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; }
@@ -566,6 +571,7 @@
         <span class="repo-top"><span class="repo-ic">✓</span><span class="repo-title">Proceed with the Open Images data in this repository?</span></span>
         <span class="repo-desc">Use the tracked OID Rated Image Captions benchmark automatically. No zip file needed.</span>
         <span class="repo-path" id="repoDataPath">Auto-detected from this checkout</span>
+        <span class="repo-cta">Continue to API key ↓</span>
       </button>
       <div class="drop huge" id="dropZip">
         <span class="drop-ic">⬆</span>
@@ -735,11 +741,21 @@ function resetDropZone() {
   $('zip').value = '';
   const drop = $('dropZip'); drop.classList.remove('has','flash'); drop.innerHTML = defaultDropHTML();
 }
+function guideToApiKey() {
+  const keyBox = $('keyBox');
+  keyBox.classList.remove('flash');
+  void keyBox.offsetWidth;
+  keyBox.classList.add('flash');
+  keyBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!$('mock').checked && !hasEnvKey) setTimeout(() => $('apiKey').focus(), 450);
+  setTimeout(() => keyBox.classList.remove('flash'), 1500);
+}
 function chooseRepoData() {
   if (mode !== 'validation') return;
   resetDropZone();
   setDataSource('repo');
   $('startErr').textContent = '';
+  guideToApiKey();
 }
 function getApiKey() {
   return $('apiKey').value.trim();
