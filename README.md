@@ -35,6 +35,27 @@ HERO Eval Agent is an interactive research-software prototype for **History-Enha
 
 The demo shows the free local **Mock** path using the Open Images data bundled with this repository. It captures the app itself, with no local IP address or browser URL shown.
 
+## Quick Start
+
+Requires **Node 22+**.
+
+```bash
+cd dsh-model-eval
+npm install
+npm run workflow
+```
+
+`npm run workflow` opens the local browser UI automatically.
+
+### Try It In About 60 Seconds
+
+1. Choose **Validation**.
+2. Click **Proceed with the Open Images data in this repository**.
+3. Turn on **Mock** for a free local run, or paste a DeepSeek API key on the landing page.
+4. Click **Start workflow**.
+
+Mock mode runs the workflow without API cost; the generated files and estimates are still written locally. A pasted API key is kept in memory for that run only and is not written to `.env`, Git, or the repository.
+
 ## What It Does
 
 HERO Eval Agent turns model-evaluation data into a clearer statistical workflow. It inspects and standardizes benchmark data, asks a short grilling/interview sequence to identify the estimand and labeling setup, then runs HERO to produce performance estimates, confidence intervals, diagnostics where the data support them, and a labeling-cost comparison.
@@ -80,27 +101,6 @@ Standard evaluation often treats each evaluation round as isolated. HERO is desi
 | Evaluator reliability | Limited modeling | Explicitly accommodated through labeler reliability |
 | Statistical uncertainty | Varies by workflow | Reported as a confidence interval |
 | New labeling burden | Potentially high | Potentially reduced by reusing history and cheaper current-round labels |
-
-## Quick Start
-
-Requires **Node 22+**.
-
-```bash
-cd dsh-model-eval
-npm install
-npm run workflow
-```
-
-`npm run workflow` opens the local browser UI automatically.
-
-### Try It In About 60 Seconds
-
-1. Choose **Validation**.
-2. Click **Proceed with the Open Images data in this repository**.
-3. Turn on **Mock** for a free local run, or paste a DeepSeek API key on the landing page.
-4. Click **Start workflow**.
-
-Mock mode runs the workflow without API cost; the generated files and estimates are still written locally. A pasted API key is kept in memory for that run only and is not written to `.env`, Git, or the repository.
 
 ## Bring Your Own Benchmark
 
