@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+message: "If you use HERO Eval Agent, please cite the HERO paper."
+title: "HERO Eval Agent"
+type: software
+version: "0.0.1"
+license: MIT
+repository-code: "https://github.com/WaverlyWei/hero-eval-agent"
+authors:
+  - family-names: Ruan
+    given-names: Xinrui
+  - family-names: Zhao
+    given-names: Zhenyu
+  - family-names: Wei
+    given-names: Waverly
+  - family-names: Zhang
+    given-names: Yueshan
+  - family-names: Zheng
+    given-names: Zeyu
+  - family-names: Huang
+    given-names: Sui
+  - family-names: Wang
+    given-names: Jingshen
+preferred-citation:
+  type: generic
+  title: "HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data"
+  authors:
+    - family-names: Ruan
+      given-names: Xinrui
+    - family-names: Zhao
+      given-names: Zhenyu
+    - family-names: Wei
+      given-names: Waverly
+    - family-names: Zhang
+      given-names: Yueshan
+    - family-names: Zheng
+      given-names: Zeyu
+    - family-names: Huang
+      given-names: Sui
+    - family-names: Wang
+      given-names: Jingshen
+  year: 2026
+  doi: "10.48550/arXiv.2606.29784"
+  url: "https://arxiv.org/abs/2606.29784"
+  identifiers:
+    - type: doi
+      value: "10.48550/arXiv.2606.29784"
+    - type: other
+      value: "arXiv:2606.29784"

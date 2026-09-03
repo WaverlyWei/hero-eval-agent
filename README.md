@@ -2,33 +2,106 @@
 
 # HERO Eval Agent
 
-**History-Enhanced RObust Model Evaluation** in one local browser workflow.
+### From human ratings to statistically principled model evaluation
 
-Prepare a benchmark, understand the evaluation protocol, then run HERO to estimate a model's true quality rate with a confidence interval and cost dashboard.
+HERO Eval Agent is an interactive research-software prototype for **History-Enhanced RObust Model Evaluation (HERO)**. It guides a benchmark through data preparation, a short evaluation-design interview, and a HERO estimate with uncertainty and cost diagnostics.
 
 <p>
-  <a href="https://arxiv.org/abs/2606.29784"><img alt="arXiv paper" src="https://img.shields.io/badge/arXiv-2606.29784-b31b1b?style=for-the-badge"></a>
-  <img alt="Node 22+" src="https://img.shields.io/badge/Node-22%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek-Harness-4c6fff?style=for-the-badge">
-  <img alt="Mock mode" src="https://img.shields.io/badge/Mock_Mode-Free_Run-0f9d58?style=for-the-badge">
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge">
+  <a href="https://arxiv.org/abs/2606.29784"><img alt="Paper: arXiv 2606.29784" src="https://img.shields.io/badge/paper-arXiv%3A2606.29784-b31b1b"></a>
+  <a href="dsh-model-eval/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111827"></a>
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933">
+  <img alt="Mock mode available" src="https://img.shields.io/badge/mock%20mode-free%20local%20run-0f9d58">
 </p>
 
 <p>
-  <a href="#quickstart"><b>Quickstart</b></a>
+  <a href="#demo"><b>Demo</b></a>
   ·
-  <a href="#what-it-does"><b>What it does</b></a>
+  <a href="#quick-start"><b>Quick Start</b></a>
   ·
-  <a href="#demos"><b>Demos</b></a>
+  <a href="#how-it-works"><b>How It Works</b></a>
   ·
-  <a href="#research-context"><b>Research</b></a>
+  <a href="#method-and-paper"><b>Method</b></a>
+  ·
+  <a href="#citation"><b>Citation</b></a>
 </p>
-
-<img src="docs/assets/hero-eval-agent-demo.gif" alt="Animated demo recording of the HERO Eval Agent workflow: choose repo data, paste an API key, run the three-agent workflow, and view HERO results." width="900">
 
 </div>
 
-## Quickstart
+## Demo
+
+**Recording slot.** Place your 30-50 second workflow recording at `docs/assets/hero-demo.gif` or `docs/assets/hero-demo.mp4`.
+
+Suggested recording sequence:
+
+```text
+Load benchmark -> Grilling interview -> HERO result dashboard
+```
+
+After adding the recording, replace this note with:
+
+```html
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="HERO Eval Agent workflow demo" width="900">
+</p>
+```
+
+## What It Does
+
+HERO Eval Agent turns model-evaluation data into a clearer statistical workflow. It inspects and standardizes benchmark data, asks a short grilling/interview sequence to identify the estimand and labeling setup, then runs HERO to produce performance estimates, confidence intervals, diagnostics where the data support them, and a labeling-cost comparison.
+
+The default validation path uses the **Open Images Rated Image Captions** benchmark tracked in this repository. Users can also upload their own `.zip` for data preparation and protocol design; true multi-labeler HERO is supported through the long-table interface described below.
+
+## How It Works
+
+|  | Stage | Purpose | Main output |
+|---:|---|---|---|
+| 1 | **Data Preparation** | Inspect and standardize benchmark data; detect image-text pairs, silver labels, and human/gold ratings. | `cleaned/dataset.jsonl` |
+| 2 | **Grilling** | Clarify the estimand, labeling mechanism, available gold, historical rounds, and covariates. | `PROTOCOL.md` |
+| 3 | **HERO Evaluation** | Estimate performance with uncertainty; compare against naive baselines and labeling cost. | Estimate, 95% CI, dashboard |
+
+```text
+Raw benchmark
+    |
+    v
+Data Preparation -> Grilling -> HERO Evaluation
+    |                 |              |
+    v                 v              v
+dataset.jsonl     PROTOCOL.md    estimate + CI + cost dashboard
+```
+
+## What You Get
+
+| Output | When available |
+|---|---|
+| HERO performance estimate | OID workflow and multi-labeler table workflow |
+| 95% confidence interval | HERO runs |
+| Per-model evaluation | OID workflow and `hero:oid` |
+| Labeler sensitivity/specificity | True multi-labeler long tables with `labeler_id` |
+| Evaluation cost dashboard | Web workflow |
+| Cleaned dataset and protocol notes | Web workflow and individual prep/grill stages |
+
+**Dashboard screenshot slot.** After recording a real run, place the final screenshot at `docs/assets/hero-results.png`, then embed it here:
+
+```html
+<p align="center">
+  <img src="docs/assets/hero-results.png" alt="HERO result dashboard" width="900">
+</p>
+```
+
+## Why HERO?
+
+Standard evaluation often treats each evaluation round as isolated. HERO is designed for repeated evaluation settings where historical gold labels, noisy silver labels, evaluator behavior, and item features can carry information into the next round.
+
+|  | Standard evaluation | HERO |
+|---|---|---|
+| Historical evaluation information | Often discarded or summarized informally | Reused for calibration where assumptions/data support it |
+| Evaluator reliability | Limited modeling | Explicitly accommodated through labeler reliability |
+| Statistical uncertainty | Varies by workflow | Reported as a confidence interval |
+| New labeling burden | Potentially high | Potentially reduced by reusing history and cheaper current-round labels |
+
+## Quick Start
+
+Requires **Node 22+**.
 
 ```bash
 cd dsh-model-eval
@@ -36,54 +109,100 @@ npm install
 npm run workflow
 ```
 
-`npm run workflow` opens the browser automatically. From the landing page, choose **Validation** and click **Proceed with the Open Images data in this repository**, or upload your own dataset `.zip`.
+`npm run workflow` opens the local browser UI automatically.
 
-Paste a DeepSeek API key on the landing page to run the real agents, or turn on **Mock** for a free local run. The pasted key stays in memory for that run only; it is not written to `.env`, Git, or the repository.
+### Try It In About 60 Seconds
 
-## What It Does
+1. Choose **Validation**.
+2. Click **Proceed with the Open Images data in this repository**.
+3. Turn on **Mock** for a free local run, or paste a DeepSeek API key on the landing page.
+4. Click **Start workflow**.
 
-HERO Eval Agent walks through the whole evaluation story in one run:
+Mock mode runs the workflow without API cost; the generated files and estimates are still written locally. A pasted API key is kept in memory for that run only and is not written to `.env`, Git, or the repository.
 
-| Step | Agent | Output |
+## Bring Your Own Benchmark
+
+The web workflow accepts a dataset `.zip` and runs the same inspection/preparation/grilling flow. For the most useful run, include tabular annotations with image-text pairs and evaluation labels.
+
+| Data element | Status | How the current code detects it |
 |---|---|---|
-| 1 | **Data preparation** | Inspects the benchmark, detects image-text pairs, joins labels, and writes `dataset.jsonl`. |
-| 2 | **Grilling** | Interviews you one question at a time so the estimand and protocol are clear. |
-| 3 | **HERO** | Estimates the model's true good-caption rate with a 95% confidence interval and labeling-cost comparison. |
+| Image reference or image ID | Required for image-text benchmarks | columns like `image`, `image_id`, `filename`, `path`, `url`, or `id` |
+| Caption/text field | Required | columns like `caption`, `text`, `description`, `narrative`, `prompt`, or `title` |
+| Silver/model label | Recommended | files or columns with `silver`, `model`, `machine`, `ai`, `lm`, `predicted`, label/score signals |
+| Human/gold label | Recommended for evaluation | files or columns with `human`, `gold`, `annotator`, `expert`, `verified`, or ground-truth signals |
+| Human rating aggregates | Supported | rating columns such as average rating, count ratings, or count good ratings |
+| Class-name map | Optional | class-description files mapping IDs to display names |
 
-The default validation path uses the Open Images Rated Image Captions data tracked in this repository. Deployment mode always asks for your own `.zip`, so a real evaluation round does not accidentally reuse validation data.
+Supported annotation formats for the cleaner are CSV, TSV, JSON, JSONL, and NDJSON. Multi-file joins by an image key are supported for Open-Images-style datasets.
 
-## Demos
+Important implementation note: arbitrary `.zip` datasets are currently used for real data preparation and protocol design. The web HERO stage runs the real OID adapter when OID split files are present; otherwise it uses a synthetic HERO demo shaped like the prepared dataset. For real multi-labeler HERO on your own data, use the long-table command below.
 
-**Web workflow on Open Images**
+## Multi-Labeler Evaluation
 
-```bash
-npm run workflow
-```
+For true multi-labeler HERO, provide a long table where each row is one item-labeler observation:
 
-Use the repository data option for the fastest walkthrough. OID has no per-rater labeler IDs, so this demo treats the crowd as one aggregated labeler.
+| Column | Required | Meaning |
+|---|---:|---|
+| `item_id` | yes | item/image/example identifier |
+| `labeler_id` | yes | rater, worker, model, vendor, or judge identifier |
+| `silver` | yes | cheap/noisy label; accepts values such as `1/0`, `good/bad`, `yes/no`, `true/false` |
+| `gold` | recommended | trusted label for historical calibration rows |
+| `round` | optional | values like `hist`, `train`, `past`, or `prior` mark historical rows |
+| `x` | optional | covariate for HERO-2 variance reduction |
 
-**True multi-labeler HERO**
+Columns are auto-detected and can be overridden:
 
 ```bash
 npm run hero:table -- benchmark_samples/multilabeler-demo.csv
+npm run hero:table -- your-table.csv --item item_id --labeler labeler_id --silver silver --gold gold --round round --x x
 ```
 
-Runs HERO on a table with a real `labeler_id` column and recovers the target rate plus each labeler's sensitivity and specificity.
+## Method And Paper
 
-## Research Context
+HERO stands for **History-Enhanced RObust Model Evaluation**. The method uses historical gold annotations to calibrate noisy silver labelers and, when covariates are available, stabilize the estimator using information measured with high precision in the historical data.
 
-This repo implements an interactive agent for **HERO: History-Enhanced RObust Model Evaluation**:
+In the current implementation:
 
-> Ruan, X., Zhao, Z., Wei, W., Zhang, Y., Zheng, Z., Huang, S., & Wang, J. (2026).
-> [HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data](https://arxiv.org/abs/2606.29784).
+- **HERO-1** estimates labeler reliability from historical gold and corrects bias in current-round silver labels.
+- **HERO-2** adds a covariate/control-variate adjustment to reduce variance when useful covariates are available.
+- OID validation demonstrates the workflow on real Open Images caption-rating data.
+- Long-table evaluation supports genuine per-labeler sensitivity/specificity diagnostics.
 
-HERO uses historical gold labels to calibrate noisy, plentiful silver labels in the current round. The result is a bias-reduced estimate of the true model-performance rate, with a confidence interval, at much lower current-round labeling cost.
+Paper:
 
-## More Entry Points
+> Xinrui Ruan, Zhenyu Zhao, Waverly Wei, Yueshan Zhang, Zeyu Zheng, Sui Huang, and Jingshen Wang.
+> [HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data](https://arxiv.org/abs/2606.29784). arXiv:2606.29784, 2026.
 
-- `npm run hero:oid` — HERO on the OID data from the command line.
-- `npm run test:hero` — numerical checks of the HERO estimator.
-- `npm run test:table` — checks for the multi-labeler table adapter.
-- `npm run prep`, `npm run grill`, `npm run hero` — run each workflow stage separately.
+## Advanced Usage
 
-See [dsh-model-eval/README.md](dsh-model-eval/README.md) for the full technical walkthrough.
+Run from `dsh-model-eval/`.
+
+| Command | Purpose |
+|---|---|
+| `npm run workflow` | Full browser workflow: prep -> grill -> HERO |
+| `npm run prep` | Data-preparation agent only |
+| `npm run grill` | Grilling/protocol agent only |
+| `npm run hero` | HERO reveal/evaluation UI only |
+| `npm run hero:oid` | CLI HERO run on OID data |
+| `npm run hero:table -- benchmark_samples/multilabeler-demo.csv` | CLI true multi-labeler HERO demo |
+| `npm run test:hero` | Numerical checks for the HERO estimator |
+| `npm run test:table` | Checks for the long-table adapter |
+| `npm run agent-ui` | Caption-image labeling agent UI |
+| `npm run batch` | Batch caption-image evaluation UI |
+
+See [dsh-model-eval/README.md](dsh-model-eval/README.md) for the full harness-level walkthrough and implementation details.
+
+## Citation
+
+```bibtex
+@misc{ruan2026hero,
+  title = {HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data},
+  author = {Ruan, Xinrui and Zhao, Zhenyu and Wei, Waverly and Zhang, Yueshan and Zheng, Zeyu and Huang, Sui and Wang, Jingshen},
+  year = {2026},
+  eprint = {2606.29784},
+  archivePrefix = {arXiv},
+  primaryClass = {stat.ME},
+  doi = {10.48550/arXiv.2606.29784},
+  url = {https://arxiv.org/abs/2606.29784}
+}
+```
