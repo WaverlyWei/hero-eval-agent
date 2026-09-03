@@ -18,6 +18,8 @@ HERO Eval Agent is an interactive research-software prototype for **History-Enha
   ·
   <a href="#quick-start"><b>Quick Start</b></a>
   ·
+  <a href="#open-images-examples"><b>Examples</b></a>
+  ·
   <a href="#how-it-works"><b>How It Works</b></a>
   ·
   <a href="#method-and-paper"><b>Method</b></a>
@@ -55,6 +57,16 @@ npm run workflow
 4. Click **Start workflow**.
 
 Mock mode runs the workflow without API cost; the generated files and estimates are still written locally. A pasted API key is kept in memory for that run only and is not written to `.env`, Git, or the repository.
+
+## Open Images Examples
+
+<p align="center">
+  <img src="docs/assets/open-images-examples.jpg" alt="Four bundled Open Images mini-sample examples with image IDs 000a1, 000b2, 000c3, and 000d4." width="820">
+</p>
+
+The default validation flow uses Open Images-style image-text data with machine-generated labels, human-verified labels, and localized narrative captions. The small preview above comes from the bundled `open-images-mini` sample used to exercise that parser; the full validation path uses the Open Images Rated Image Captions benchmark tracked in this repository.
+
+Dataset sources: [Open Images Dataset V7](https://storage.googleapis.com/openimages/web/index.html) and [Localized Narratives](https://google.github.io/localized-narratives/).
 
 ## What It Does
 
@@ -176,6 +188,8 @@ See [dsh-model-eval/README.md](dsh-model-eval/README.md) for the full harness-le
 
 ## Citation
 
+HERO paper:
+
 ```bibtex
 @misc{ruan2026hero,
   title = {HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data},
@@ -186,5 +200,23 @@ See [dsh-model-eval/README.md](dsh-model-eval/README.md) for the full harness-le
   primaryClass = {stat.ME},
   doi = {10.48550/arXiv.2606.29784},
   url = {https://arxiv.org/abs/2606.29784}
+}
+```
+
+Open Images and caption/narrative annotations:
+
+```bibtex
+@article{OpenImages,
+  author = {Alina Kuznetsova and Hassan Rom and Neil Alldrin and Jasper Uijlings and Ivan Krasin and Jordi Pont-Tuset and Shahab Kamali and Stefan Popov and Matteo Malloci and Alexander Kolesnikov and Tom Duerig and Vittorio Ferrari},
+  title = {The Open Images Dataset V4: Unified image classification, object detection, and visual relationship detection at scale},
+  year = {2020},
+  journal = {IJCV}
+}
+
+@inproceedings{OpenImagesLocNarr,
+  author = {Jordi Pont-Tuset and Jasper Uijlings and Soravit Changpinyo and Radu Soricut and Vittorio Ferrari},
+  title = {Connecting Vision and Language with Localized Narratives},
+  booktitle = {ECCV},
+  year = {2020}
 }
 ```
