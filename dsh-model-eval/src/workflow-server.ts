@@ -4,7 +4,7 @@
  * reports, and extracts it, then the grilling agent interviews you and writes
  * PROTOCOL.md — all in one continuous session.
  *
- *   npm run workflow      opens http://127.0.0.1:5179
+ *   npm run workflow      opens http://localhost:5179
  *
  * Both steps are their own harness agent loops (src/flows.ts); this server just
  * sequences them and streams everything to one page.
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
     })()
   })
   server.listen(PORT, '127.0.0.1', () => {
-    const url = `http://127.0.0.1:${PORT}`
+    const url = `http://localhost:${PORT}`
     process.stdout.write(`\n  eval-agent workflow UI  →  ${url}\n`)
     process.stdout.write(hasKey ? '  DeepSeek key: loaded (paste another on the landing page to override, or use Mock)\n\n' : '  paste a DeepSeek key on the landing page, or use Mock for a free run\n\n')
     openBrowser(url)

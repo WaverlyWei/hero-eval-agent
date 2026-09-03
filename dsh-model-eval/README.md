@@ -50,7 +50,7 @@ harness handles auth, image upload (Files API), retries, and streaming. See
 The overall agent chains all three steps. Start with the Open Images data already tracked in this repository, or upload a dataset `.zip`; the prep agent inspects, reports, and extracts it, the grilling agent interviews you and writes the protocol, then the HERO agent reveals the method and estimates each model's rate with a confidence interval — one continuous session, three harness agent loops.
 
 ```
-npm run workflow       # opens http://127.0.0.1:5179
+npm run workflow       # opens http://localhost:5179
 ```
 
 Paste your DeepSeek API key on the landing page to run the real agents; the app keeps it in memory for that local run and does not write `.env`. Mock mode still runs all three agents for free.
@@ -71,7 +71,7 @@ You have a benchmark dataset but don't really know its structure. Upload it as a
 Then it **asks what you want to extract**, proposes a join **plan**, asks **how many pairs to extract** (a sample size — HERO's current round is a small `n ≪ N`), asks you to approve, and **extracts** the dataset — all in one conversation:
 
 ```
-npm run prep           # then open http://127.0.0.1:5177
+npm run prep           # then open http://localhost:5177
 ```
 
 Full flow (a real harness agent): `inspect_dataset` → `read_doc` → report → `ask_user_decision` (what to extract) → `propose_extraction_plan` → `ask_user_decision` (approve plan) → `extract_dataset`.
@@ -113,7 +113,7 @@ Outputs land in `benchmark/cleaned/`:
 - **Interactive agent (`npm run clean-ui`)** — the harness agent loop drives it and **asks you the decisions**: which column is the image, which is the caption, **which is the model (silver) label, which is the human label**, and whether to drop or keep images with no caption. You answer with buttons in the browser; the agent applies your choices and writes the dataset.
 
 ```
-npm run clean-ui       # then open http://127.0.0.1:5176
+npm run clean-ui       # then open http://localhost:5176
 ```
 
 The interactive version is a real harness agent (`analyze_benchmark` → `ask_user_decision` → `write_cleaned_dataset` tools); a **Mock** toggle scripts the model so the whole interaction is free, while the analysis and the file it writes are always real. The AI *vision* labeling comes at the *next* step, filling `silverLabel`.
@@ -123,7 +123,7 @@ The interactive version is a real harness agent (`analyze_benchmark` → `ask_us
 Once you have a prepared dataset, the **grilling agent** interviews you so you come to *understand your data and the estimation challenge* — before any method is named. The interview style is borrowed from [mattpocock's grill-with-docs](https://claudemarketplaces.com/skills/mattpocock/skills/grill-with-docs): the agent **computes the facts itself**, then asks **one question at a time**, each numbered, with options and a **⭐ recommended answer** — and you can pick **"✓ I've answered enough — wrap up now"** at any point to end.
 
 ```
-npm run grill          # then open http://127.0.0.1:5178
+npm run grill          # then open http://localhost:5178
 ```
 
 The questions build understanding: (1) what model-performance number you want to estimate; (2) whether the plentiful **silver** labels come from *multiple labelers of varying reliability*; (3) the role of the scarce, trusted **gold** labels; (4) whether the bigger worry is *bias* (noisy silver) or *precision* (too little gold); (5) whether items carry **features/covariates**; (6) whether there are **prior evaluation rounds**. It writes **`PROTOCOL.md`** ("Evaluation Notes") capturing this understanding. Deliberately **method-agnostic** — the questions surface exactly the structure a strong estimator will need (multiple noisy silver labelers, a scarce gold reference, covariates, historical rounds), but the method itself (HERO) is introduced later, in Step 3. A **Mock** toggle runs the interview for free; the facts and the written notes are always real.
@@ -144,7 +144,7 @@ npm run agent -- --caption "a QR code on a white background" --image data/exampl
 **Web version** — watch the model's steps stream live and answer the human-label prompt in the browser:
 
 ```
-npm run agent-ui        # then open http://127.0.0.1:5174
+npm run agent-ui        # then open http://localhost:5174
 ```
 
 It has a **Mock** toggle (scripted model, no API cost) that always routes to a human, so you can try the whole loop — including the browser hand-off — for free.
@@ -152,7 +152,7 @@ It has a **Mock** toggle (scripted model, no API cost) that always routes to a h
 **Batch mode** — upload a folder of images + a `caption.txt` (one caption per line, matched to images in order); each pair runs through the agent loop, deferred cases show the **image + caption side by side**, and a **scoreboard** tracks progress, **human-labeling cost ($10/label)**, and **AI cost** (from token usage):
 
 ```
-npm run batch          # then open http://127.0.0.1:5175
+npm run batch          # then open http://localhost:5175
 ```
 
 There's a sample `caption.txt` in the repo root. Mock mode defers every other pair so you can watch the cost add up for free.
@@ -249,7 +249,7 @@ data/example.png       # a sample image to try
 Only now — after the user understands their data (multiple noisy silver labelers, a scarce gold reference, features, prior rounds) — does the agent **introduce and explain HERO** as the method built for exactly this situation, then run it.
 
 ```
-npm run hero           # then open http://127.0.0.1:5180
+npm run hero           # then open http://localhost:5180
 ```
 
 [HERO](HERO-manuscript.pdf) (History Enhanced RObust model evaluation) estimates the true model-performance rate **µ = E[Y]** from noisy per-labeler silver labels ([`src/hero.ts`](src/hero.ts)):
