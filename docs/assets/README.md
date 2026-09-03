@@ -2,7 +2,7 @@
 
 Place GitHub README media here.
 
-- `hero-demo.gif` or `hero-demo.mp4`: 30-50 second workflow recording showing load benchmark -> grilling -> HERO result.
-- `hero-results.png`: screenshot of the final HERO dashboard.
+- `hero-demo.gif`: workflow recording showing repository benchmark -> API/mock setup -> grilling -> HERO result.
+- `hero-results.png`: optional screenshot of the final HERO dashboard.
 
-The root README intentionally does not embed placeholder media files. Add the recorded assets here, then replace the visible placeholder notes in `README.md` with the commented image/video snippets.
+The root README embeds `hero-demo.gif` directly so it renders on GitHub without exposing a local browser URL.

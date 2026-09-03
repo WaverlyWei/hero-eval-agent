@@ -29,21 +29,11 @@ HERO Eval Agent is an interactive research-software prototype for **History-Enha
 
 ## Demo
 
-**Recording slot.** Place your 30-50 second workflow recording at `docs/assets/hero-demo.gif` or `docs/assets/hero-demo.mp4`.
-
-Suggested recording sequence:
-
-```text
-Load benchmark -> Grilling interview -> HERO result dashboard
-```
-
-After adding the recording, replace this note with:
-
-```html
 <p align="center">
-  <img src="docs/assets/hero-demo.gif" alt="HERO Eval Agent workflow demo" width="900">
+  <img src="docs/assets/hero-demo.gif" alt="HERO Eval Agent workflow demo: load repository benchmark, answer grilling questions, and view the HERO result dashboard." width="900">
 </p>
-```
+
+The demo shows the free local **Mock** path using the Open Images data bundled with this repository. It captures the app itself, with no local IP address or browser URL shown.
 
 ## What It Does
 
@@ -79,14 +69,6 @@ dataset.jsonl     PROTOCOL.md    estimate + CI + cost dashboard
 | Labeler sensitivity/specificity | True multi-labeler long tables with `labeler_id` |
 | Evaluation cost dashboard | Web workflow |
 | Cleaned dataset and protocol notes | Web workflow and individual prep/grill stages |
-
-**Dashboard screenshot slot.** After recording a real run, place the final screenshot at `docs/assets/hero-results.png`, then embed it here:
-
-```html
-<p align="center">
-  <img src="docs/assets/hero-results.png" alt="HERO result dashboard" width="900">
-</p>
-```
 
 ## Why HERO?
 
