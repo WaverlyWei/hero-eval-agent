@@ -15,6 +15,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "start": "tsx src/workflow-server.ts",
     "workflow": "tsx src/workflow-server.ts",
     "hero": "tsx src/hero-server.ts",
     "prep": "tsx src/prep-server.ts",
@@ -58,7 +59,7 @@
     "@deepseek-ai/dsh-tools": "0.1.1-rc.2",
     "@deepseek-ai/dsh-typert-protocol": "0.1.1-rc.2",
     "@deepseek-ai/dsh-user-approval": "0.1.1-rc.2",
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.6.0",
     "dotenv": "^17.4.2",
     "image-size": "^2.0.2"
   },

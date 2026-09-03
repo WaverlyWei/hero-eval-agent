@@ -29,6 +29,7 @@ const ROOT = resolve(HERE, '..')
 const DATASETS = resolve(ROOT, 'datasets')
 const UI_HTML = resolve(HERE, 'workflow-ui.html')
 const PORT = Number(process.env.PORT ?? 5179)
+const HOST = process.env.HOST ?? (process.env.PORT ? '0.0.0.0' : '127.0.0.1')
 
 /** Validation runs on our provided benchmark — prefer the real OID data if present, else the mini sample. */
 function detectDefaultDir(): string {
@@ -183,7 +184,7 @@ async function main(): Promise<void> {
       } catch (err) { sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) }) }
     })()
   })
-  server.listen(PORT, '127.0.0.1', () => {
+  server.listen(PORT, HOST, () => {
     const url = `http://localhost:${PORT}`
     process.stdout.write(`\n  eval-agent workflow UI  →  ${url}\n`)
     process.stdout.write(hasKey ? '  DeepSeek key: loaded (paste another on the landing page to override, or use Mock)\n\n' : '  paste a DeepSeek key on the landing page, or use Mock for a free run\n\n')
