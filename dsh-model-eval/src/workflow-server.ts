@@ -4,7 +4,7 @@
  * reports, and extracts it, then the grilling agent interviews you and writes
  * PROTOCOL.md — all in one continuous session.
  *
- *   npm run workflow      opens http://localhost:5179
+ *   npm run workflow      opens http://localhost:5179, or the next free port
  *
  * Both steps are their own harness agent loops (src/flows.ts); this server just
  * sequences them and streams everything to one page.
@@ -30,6 +30,8 @@ const DATASETS = resolve(ROOT, 'datasets')
 const UI_HTML = resolve(HERE, 'workflow-ui.html')
 const PORT = Number(process.env.PORT ?? 5179)
 const HOST = process.env.HOST ?? (process.env.PORT ? '0.0.0.0' : '127.0.0.1')
+const HAS_EXPLICIT_PORT = Boolean(process.env.PORT)
+const MAX_LOCAL_PORT_ATTEMPTS = 20
 
 /** Validation runs on our provided benchmark — prefer the real OID data if present, else the mini sample. */
 function detectDefaultDir(): string {
@@ -65,6 +67,43 @@ const openBrowser = (url: string): void => {
   const child = spawn(command, args, { detached: true, stdio: 'ignore' })
   child.on('error', () => process.stdout.write(`  open manually: ${url}\n`))
   child.unref()
+}
+const publicHost = (host: string): string => (host === '0.0.0.0' || host === '::' ? 'localhost' : host)
+const isListenError = (err: unknown): err is NodeJS.ErrnoException => err instanceof Error && 'code' in err
+const announceServer = (port: number, hasKey: boolean): void => {
+  const url = `http://${publicHost(HOST)}:${port}`
+  process.stdout.write(`\n  eval-agent workflow UI  ->  ${url}\n`)
+  process.stdout.write(hasKey ? '  DeepSeek key: loaded (paste another on the landing page to override, or use Mock)\n\n' : '  paste a DeepSeek key on the landing page, or use Mock for a free run\n\n')
+  openBrowser(url)
+}
+const listenWithLocalFallback = (server: ReturnType<typeof createServer>, hasKey: boolean): void => {
+  let port = PORT
+  const lastPort = HAS_EXPLICIT_PORT ? PORT : PORT + MAX_LOCAL_PORT_ATTEMPTS
+  const tryListen = (): void => {
+    const onListening = (): void => {
+      server.off('error', onError)
+      announceServer(port, hasKey)
+    }
+    const onError = (err: NodeJS.ErrnoException): void => {
+      server.off('listening', onListening)
+      if (isListenError(err) && err.code === 'EADDRINUSE' && !HAS_EXPLICIT_PORT && port < lastPort) {
+        const nextPort = port + 1
+        process.stdout.write(`\n  port ${port} is already in use; trying ${nextPort}...\n`)
+        port = nextPort
+        setTimeout(tryListen, 50)
+        return
+      }
+      process.stderr.write(`\nworkflow server failed: ${err.message}\n`)
+      if (isListenError(err) && err.code === 'EADDRINUSE') {
+        process.stderr.write('Another workflow server is already running, or a different app is using this port. Close it or run with PORT=5181 npm run workflow.\n')
+      }
+      process.exitCode = 1
+    }
+    server.once('error', onError)
+    server.once('listening', onListening)
+    server.listen(port, HOST)
+  }
+  tryListen()
 }
 
 async function resolveRoot(dir: string): Promise<string> {
@@ -184,12 +223,7 @@ async function main(): Promise<void> {
       } catch (err) { sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) }) }
     })()
   })
-  server.listen(PORT, HOST, () => {
-    const url = `http://localhost:${PORT}`
-    process.stdout.write(`\n  eval-agent workflow UI  →  ${url}\n`)
-    process.stdout.write(hasKey ? '  DeepSeek key: loaded (paste another on the landing page to override, or use Mock)\n\n' : '  paste a DeepSeek key on the landing page, or use Mock for a free run\n\n')
-    openBrowser(url)
-  })
+  listenWithLocalFallback(server, hasKey)
 }
 
 main().catch((err: unknown) => { process.stderr.write(`\nworkflow server failed: ${err instanceof Error ? err.message : String(err)}\n`); process.exitCode = 1 })
