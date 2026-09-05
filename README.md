@@ -32,10 +32,10 @@ HERO Eval Agent is an interactive research-software prototype for **History-Enha
 ## Demo
 
 <p align="center">
-  <img src="docs/assets/hero-demo.gif" alt="HERO Eval Agent workflow demo: load repository benchmark, answer grilling questions, and view the HERO result dashboard." width="900">
+  <img src="docs/assets/hero-demo.gif" alt="HERO Eval Agent workflow demo: data preparation, grilling, and the HERO estimate with a 95% confidence interval." width="900">
 </p>
 
-The demo shows the free local **Mock** path using the Open Images data bundled with this repository. It captures the app itself, with no local IP address or browser URL shown.
+A looping walkthrough of the agent's three stages — **data preparation → grilling → HERO estimate** — ending on the estimate and its 95% confidence interval, in the app's minimal workflow UI. No local address or browser URL is shown.
 
 ## Quick Start
 
