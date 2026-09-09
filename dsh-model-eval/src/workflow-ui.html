@@ -26,6 +26,15 @@
   .wrap { max-width:1220px; margin:0 auto; padding:26px 22px 72px; }
   .tabnum { font-variant-numeric:tabular-nums; }
 
+  /* Inline line icons */
+  .ico { width:1.05em; height:1.05em; vertical-align:-.16em; flex:none; }
+  [data-ico] { display:inline-flex; }
+  .rtitle .ico { color:var(--step); }
+  .rtitle.ok .ico, .result .rtitle .ico { color:var(--ok); }
+  .htxt .t { display:flex; align-items:center; gap:8px; }
+  .t-ico { display:inline-flex; color:var(--step); }
+  .est-ic .ico { width:1em; height:1em; }
+
   .grad { background:linear-gradient(92deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
 
   /* Nav */
@@ -70,7 +79,7 @@
   .drop.has .drop-d { color:var(--ok); font-weight:600; }
   /* Big, obvious upload target */
   .drop.huge { max-width:none; align-items:center; text-align:center; gap:8px; padding:34px 26px; border-width:2.5px; border-radius:18px; }
-  .drop.huge .drop-ic { font-size:44px; line-height:1; }
+  .drop.huge .drop-ic { font-size:40px; line-height:1; color:var(--accent); display:inline-flex; }
   .drop.huge .drop-t { font-size:23px; font-weight:820; letter-spacing:-.01em; }
   .drop.huge .drop-d { font-size:14.5px; max-width:560px; }
   .drop.huge.has .drop-ic { color:var(--ok); }
@@ -243,6 +252,19 @@
   .headline { border:1.5px solid color-mix(in srgb,var(--s3) 45%,var(--border)); background:linear-gradient(180deg,color-mix(in srgb,var(--s3) 7%,var(--panel)),var(--panel)); }
   .headnum { font-size:34px; font-weight:850; letter-spacing:-.03em; color:var(--s3); font-variant-numeric:tabular-nums; line-height:1.1; margin:2px 0 6px; }
   .headnum .ci { display:block; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:0; }
+
+  /* Step-3 payoff: the estimate as an arrival, not a log row */
+  .headline.arrival { position:relative; overflow:hidden; padding-top:20px; border-color:color-mix(in srgb,var(--s3) 42%,var(--border)); box-shadow:var(--shadow-lg); animation:arrive .5s cubic-bezier(.2,.7,.2,1); }
+  .headline.arrival::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); }
+  @keyframes arrive { from { opacity:0; transform:translateY(10px) scale(.99); } to { opacity:1; transform:none; } }
+  .hl-eyebrow { display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ok); margin-bottom:12px; }
+  .hl-eyebrow .ico { color:var(--ok); }
+  .hl-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .arrival .headnum { font-size:62px; margin:0; color:var(--s3); }
+  .arrival .hl-ci { font-size:13.5px; font-weight:650; color:var(--muted); margin-top:9px; }
+  .hl-badges { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .hlb.save { background:var(--ok-bg); color:var(--ok); display:inline-flex; align-items:center; gap:5px; font-weight:800; }
+  .hlb.save .ico { width:.95em; height:.95em; }
   table.mini { width:100%; font-size:12px; border-collapse:collapse; margin-top:4px; }
   table.mini td { padding:4px 6px; border-bottom:1px solid var(--border); }
   table.mini tr:last-child td { border-bottom:none; }
@@ -277,7 +299,7 @@
   .proto-sheet { position:relative; width:min(820px,100%); background:var(--panel); border-radius:18px; box-shadow:0 30px 90px rgba(0,0,0,.45); animation:pop .18s ease; }
   .proto-doc { padding:30px 40px 34px; max-height:82vh; overflow:auto; }
   .proto-head { display:flex; align-items:center; gap:14px; padding-bottom:16px; margin-bottom:8px; border-bottom:3px solid var(--s3); }
-  .proto-badge { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:26px; background:linear-gradient(150deg,var(--accent),var(--s3)); }
+  .proto-badge { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:24px; color:#fff; background:linear-gradient(150deg,var(--accent),var(--s3)); }
   .proto-title { font-size:24px; font-weight:850; letter-spacing:-.02em; }
   .proto-sub { font-size:13.5px; color:var(--muted); margin-top:2px; }
   .proto-doc .md-h { margin:1.3em 0 .4em; } .proto-doc h3.md-h { font-size:21px; } .proto-doc h4.md-h { font-size:17px; }
@@ -644,7 +666,7 @@
 
   <!-- Paper citation -->
   <a class="paper" id="paperCite" href="https://arxiv.org/abs/2606.29784" target="_blank" rel="noopener noreferrer">
-    <div class="paper-badge">📄 arXiv</div>
+    <div class="paper-badge"><span data-ico="file"></span> arXiv</div>
     <div class="paper-main">
       <div class="paper-title">HERO: Improving the Reliability and Sensitivity of Generative Model Evaluation Using Historical Data</div>
       <div class="paper-authors">Ruan, X., Zhao, Z., Wei, W., Zhang, Y., Zheng, Z., Huang, S., &amp; Wang, J. (2026)</div>
@@ -658,12 +680,12 @@
   <div id="landing" hidden>
     <button class="back-home" onclick="showMarketing()">← Back to home</button>
     <div class="estimand" id="estimand">
-      <div class="est-ic">🎯</div>
+      <div class="est-ic" data-ico="target"></div>
       <div class="est-body">
         <div class="est-title">What we're estimating — the <span class="term" data-k="estimand">estimand</span></div>
         <div class="est-text"><b>µ = the model's true good-caption rate:</b> out of every caption it writes, the fraction a person would call <b>good</b>. HERO reports µ with a <span class="term" data-k="confidence interval">95% confidence interval</span> — an honest range for the true value.</div>
       </div>
-      <button class="est-gloss wf-btn" id="glossBtn">📖 Glossary</button>
+      <button class="est-gloss wf-btn" id="glossBtn"><span data-ico="book"></span> Glossary</button>
     </div>
     <div class="section-label">What HERO does</div>
     <div id="posterZone"></div>
@@ -671,17 +693,17 @@
     <div class="section-label">1 · Choose a mode</div>
     <div class="modebar" id="modebar">
       <button class="modeopt sel" data-mode="validation">
-        <span class="mt">🔬 Validate on provided data</span>
+        <span class="mt"><span data-ico="flask"></span> Validate on provided data</span>
         <span class="md">Our benchmark hides a full-rating ground truth — watch HERO's estimate land on it.</span>
       </button>
       <button class="modeopt" data-mode="deployment">
-        <span class="mt">🚀 Real-world deployment</span>
+        <span class="mt"><span data-ico="rocket"></span> Real-world deployment</span>
         <span class="md">Your own evaluation round with <b>no ground truth</b> — HERO estimates it, with a confidence interval.</span>
       </button>
     </div>
 
     <div class="section-label">2 · Add your data</div>
-    <div class="deploy-note" id="deployNote" hidden>🚀 <b>Now in deployment mode.</b> Upload <b>your own new evaluation round</b> (.zip) below — HERO will estimate it. This is real deployment, so we don't reuse the provided data.</div>
+    <div class="deploy-note" id="deployNote" hidden><span data-ico="rocket"></span> <b>Now in deployment mode.</b> Upload <b>your own new evaluation round</b> (.zip) below — HERO will estimate it. This is real deployment, so we don't reuse the provided data.</div>
     <div class="data-options" id="dataOptions">
       <button class="repo-option sel" id="repoData" type="button" aria-pressed="true">
         <span class="repo-top"><span class="repo-ic">✓</span><span class="repo-title">Proceed with the Open Images data in this repository?</span></span>
@@ -690,7 +712,7 @@
         <span class="repo-cta">Continue to API key ↓</span>
       </button>
       <div class="drop huge" id="dropZip">
-        <span class="drop-ic">⬆</span>
+        <span class="drop-ic" data-ico="upload"></span>
         <span class="drop-t">Upload your dataset (.zip)</span>
         <span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>
       </div>
@@ -713,10 +735,10 @@
     </div>
     <div class="section-label">4 · Estimate cost</div>
     <div class="costfields">
-      <label class="costfield">💵 Cost to <b>human</b>-label one item
+      <label class="costfield"><span data-ico="user"></span> Cost to <b>human</b>-label one item
         <span class="costin">$<input type="number" id="costPerHuman" min="0" step="0.01" value="0.50" /></span>
       </label>
-      <label class="costfield">🤖 Cost to <b>AI/VLM</b>-label one item
+      <label class="costfield"><span data-ico="cpu"></span> Cost to <b>AI/VLM</b>-label one item
         <span class="costin">$<input type="number" id="costPerAi" min="0" step="0.001" value="0.002" /></span>
       </label>
       <span class="costhint">Cost is only the <b>current round</b> (historical gold is reused, free). Budget = <b>human-only</b> (pay humans to gold-label the round) vs <b>HERO</b> (AI-label it + run HERO).</span>
@@ -734,7 +756,7 @@
       <button class="wf-btn" id="backBtn">← Start over</button>
       <span class="wf-mode" id="wfMode"></span>
       <div class="spacer"></div>
-      <button class="wf-btn" id="posterBtn">📄 HERO poster</button>
+      <button class="wf-btn" id="posterBtn"><span data-ico="file"></span> HERO poster</button>
       <span class="status" id="statusText"></span>
     </div>
     <!-- minimized steps / progress -->
@@ -748,15 +770,15 @@
     <div class="rail"><i id="rail"></i></div>
     <div class="stage" id="board">
       <section class="col" id="col1" style="--step:var(--s1)">
-        <div class="head"><div class="badge">1</div><div class="htxt"><div class="t">📦 Data preparation</div><div class="d">inspect → report → extract</div></div><span class="pill" id="pill1">Pending</span></div>
+        <div class="head"><div class="badge">1</div><div class="htxt"><div class="t"><span class="t-ico" data-ico="box"></span>Data preparation</div><div class="d">inspect → report → extract</div></div><span class="pill" id="pill1">Pending</span></div>
         <div class="body" id="body1"></div>
       </section>
       <section class="col" id="col2" style="--step:var(--s2)">
-        <div class="head"><div class="badge">2</div><div class="htxt"><div class="t">🧑‍⚖️ Grilling</div><div class="d">understand the data &amp; protocol</div></div><span class="pill" id="pill2">Pending</span></div>
+        <div class="head"><div class="badge">2</div><div class="htxt"><div class="t"><span class="t-ico" data-ico="scale"></span>Grilling</div><div class="d">understand the data &amp; protocol</div></div><span class="pill" id="pill2">Pending</span></div>
         <div class="body" id="body2"></div>
       </section>
       <section class="col" id="col3" style="--step:var(--s3)">
-        <div class="head"><div class="badge">3</div><div class="htxt"><div class="t">📊 HERO evaluation</div><div class="d">estimate + CI + cost dashboard</div></div><span class="pill" id="pill3">Pending</span></div>
+        <div class="head"><div class="badge">3</div><div class="htxt"><div class="t"><span class="t-ico" data-ico="chart"></span>HERO evaluation</div><div class="d">estimate + CI + cost dashboard</div></div><span class="pill" id="pill3">Pending</span></div>
         <div class="body" id="body3"></div>
       </section>
     </div>
@@ -787,6 +809,51 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
+
+/* ── Inline line-icon set (Lucide-style, single stroke, currentColor) ── */
+const ICON_PATHS = {
+  box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/>',
+  scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  flask: '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
+  rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+  key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L21 5"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+  grid: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22V4"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  check: '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
+  coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
+  trend: '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+};
+const ic = (name, cls) => `<svg class="ico${cls?' '+cls:''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||''}</svg>`;
+const hydrateIcons = (root) => (root||document).querySelectorAll('[data-ico]').forEach(e => { e.innerHTML = ic(e.dataset.ico); e.removeAttribute('data-ico'); });
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateCountUp(el, to, dur = 950) {
+  const finalTxt = to.toFixed(1);
+  // rAF is paused in background tabs; if hidden or reduced-motion, show the value outright.
+  if (reduceMotion() || document.hidden) { el.textContent = finalTxt; return; }
+  const t0 = performance.now();
+  const tick = (t) => {
+    const p = Math.min(1, (t - t0) / dur), eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (to * eased).toFixed(1);
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  setTimeout(() => { el.textContent = finalTxt; }, dur + 300); // guarantee the final value regardless
+}
 let zipB64 = null, runId = null, es = null, curStep = 0;
 let mode = 'validation', dataSource = 'repo', hasEnvKey = false, awaitingUser = false, running = false, defaultDir = 'benchmark_samples/caption-quality-mini', deployFromValidation = false;
 const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -798,11 +865,11 @@ const kn = (x) => x >= 1000 ? (x/1000).toFixed(x>=10000?0:1)+'k' : String(Math.r
 
 /* ── per-step purpose + reset ── */
 const PURPOSE = {
-  1: { ic: '📦', p: 'Turn your raw benchmark into a clean, labeled dataset.', sub: "You'll answer 3 quick questions:",
+  1: { ic: ic('box'), p: 'Turn your raw benchmark into a clean, labeled dataset.', sub: "You'll answer 3 quick questions:",
        you: ['Confirm what to extract', 'Choose how to read the human ratings into a gold label', 'Pick how many rows to sample'], eta: 'about 2–3 minutes' },
-  2: { ic: '🧑‍⚖️', p: 'Build a shared understanding of your data before we estimate.', sub: "You'll answer 6–8 short questions:",
+  2: { ic: ic('scale'), p: 'Build a shared understanding of your data before we estimate.', sub: "You'll answer 6–8 short questions:",
        you: ['Answer a few short questions about your data', 'Or hit “wrap up” any time to skip ahead'], eta: 'about 1–2 minutes' },
-  3: { ic: '📊', p: 'Estimate your model’s true rate — cheaply, with a confidence interval.', sub: 'No input needed — just watch:',
+  3: { ic: ic('chart'), p: 'Estimate your model’s true rate — cheaply, with a confidence interval.', sub: 'No input needed — just watch:',
        you: ['HERO calibrates cheap labels against a little historical gold', 'You get <span class="muhat">µ</span> with a 95% confidence interval', 'Then a results dashboard + cost savings'], eta: 'under a minute' },
 };
 const purposeHTML = (s) => {
@@ -829,12 +896,12 @@ function clearBrewing() { const e = $('brewing'); if (e) e.remove(); }
 
 function updateHint() {
   const h = mode === 'validation'
-    ? { t: '🔬 Validation — use repo data or upload a zip', items: [
+    ? { t: ic('flask')+' Validation — use repo data or upload a zip', items: [
         'Recommended: proceed with the <b>Open Images data in this repository</b>',
         'Or upload your own <b>.zip</b> with image–text pairs, AI labels, and human ratings',
         'It has image–text pairs, <b>AI (silver) labels</b>, and <b>human ratings</b>',
         'Its hidden full-rating truth lets you <b>watch HERO land on it</b>' ] }
-    : { t: '🚀 Deployment — bring your own round', items: [
+    : { t: ic('rocket')+' Deployment — bring your own round', items: [
         'Upload a <b>.zip</b> with your current round: image–text pairs + <b>cheap AI/crowd (silver) labels</b>',
         'Include some <b>historical gold</b> for HERO to calibrate against',
         '<b>No ground truth needed</b> — HERO returns an estimate with a 95% CI' ] };
@@ -850,7 +917,7 @@ function setDataSource(source) {
   $('dropZip').classList.toggle('sel', dataSource === 'zip');
 }
 function defaultDropHTML() {
-  return `<span class="drop-ic">⬆</span><span class="drop-t">Upload your dataset (.zip)</span><span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>`;
+  return `<span class="drop-ic">${ic('upload')}</span><span class="drop-t">Upload your dataset (.zip)</span><span class="drop-d">A benchmark of <b>image–text pairs</b> with <b>AI (silver) labels</b> and <b>human ratings</b> — TSV / CSV / JSON files inside the zip.</span>`;
 }
 function resetDropZone() {
   zipB64 = null;
@@ -904,8 +971,8 @@ async function loadConfig() {
   defaultDir = cfg.defaultDir || defaultDir;
   $('repoDataPath').textContent = defaultDir.includes('OID-rated-image-caption') ? 'OID Rated Image Captions v2 in this checkout' : 'Repository sample auto-detected';
   $('banner').innerHTML = hasEnvKey
-    ? '🔑 DeepSeek key loaded — paste another key below to override, or use <b>Mock</b> for free.'
-    : '🔑 Paste your DeepSeek API key below to run real agents, or use <b>Mock</b> for free.';
+    ? ic('key')+' DeepSeek key loaded — paste another key below to override, or use <b>Mock</b> for free.'
+    : ic('key')+' Paste your DeepSeek API key below to run real agents, or use <b>Mock</b> for free.';
   if (mode === 'validation' && !zipB64) setDataSource('repo');
   else setDataSource(dataSource);
   updateKeyState();
@@ -1020,7 +1087,7 @@ function mdToHtml(src) {
 async function answer(choice, box) {
   box.querySelectorAll('button').forEach(x => x.disabled = true);
   await fetch('/api/flow/answer', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ runId, choice }) });
-  box.insertAdjacentHTML('beforeend', `<div class="picked">🧑 ${chip(choice)}</div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="picked">${ic('user')} ${chip(choice)}</div>`);
   awaitingUser = false; ensureBrewing(curStep);
 }
 function addCustomCount(box) {
@@ -1035,7 +1102,7 @@ function addCustomCount(box) {
 function options(box, opts, onPick, gloss) {
   const wrap = document.createElement('div'); wrap.className = 'opts';
   opts.forEach((o, i) => { const label = typeof o === 'string' ? o : o.label; const desc = typeof o === 'string' ? '' : (o.description||'');
-    const b = document.createElement('button'); b.innerHTML = `<span>${esc(label)}${i===0?' ⭐':''}</span>${desc?`<span class="desc">${gloss?glossarize(desc):esc(desc)}</span>`:''}`;
+    const b = document.createElement('button'); b.innerHTML = `<span>${esc(label)}${i===0?' '+ic('star'):''}</span>${desc?`<span class="desc">${gloss?glossarize(desc):esc(desc)}</span>`:''}`;
     b.addEventListener('click', (e) => { const tm = e.target.closest('.term'); if (tm) { openTerm(tm.dataset.k); return; } onPick(label); }); wrap.appendChild(b); });
   box.appendChild(wrap);
 }
@@ -1065,7 +1132,7 @@ function dataStructureSVG() {
   return s;
 }
 function structureCard() {
-  add(3,'card', `<div class="rtitle">🗂 How HERO reads your data</div>
+  add(3,'card', `<div class="rtitle">${ic('grid')} How HERO reads your data</div>
     ${dataStructureSVG()}
     <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 22%,transparent);border-color:var(--ok)"></i>good (1)</span><span><i style="background:color-mix(in srgb,var(--no) 22%,transparent);border-color:var(--no)"></i>not-good (0)</span><span><i style="border-style:dashed"></i>not labeled</span><span><i style="background:color-mix(in srgb,var(--s2) 20%,transparent);border-color:var(--s2)"></i>★ gold</span></div>
     <div class="sub2">Each <b>row is one observation</b> (an image); each column is a <b>silver labeler</b> (L1–L4 — e.g. your caption models, or repeated cheap ratings). One observation carries <b>several silver labels</b>, and some labelers skip it (dashed). <b>Gold</b> — the full, trusted human rating — exists for only a <b>subset</b> of rows. HERO learns each labeler's reliability from the gold rows, then de-biases the plentiful silver on the rest.</div>`);
@@ -1096,7 +1163,7 @@ function forestPlotSVG(rows, showTruth=true) {
 /* ── HERO cost poster — persistent clickable banner; opens the full academic poster ── */
 function posterCard() {
   $('posterZone').innerHTML = `<div class="poster" id="posterBanner" title="Click to open the full poster">
-    <span class="pill-mode">${mode === 'deployment' ? '🚀 deployment' : '🔬 validation'}</span>
+    <span class="pill-mode">${mode === 'deployment' ? ic('rocket')+' deployment' : ic('flask')+' validation'}</span>
     <h3>HERO — trustworthy evaluation, a fraction of the labeling cost</h3>
     <div class="psub">Reliable human ratings are expensive. HERO replaces most of them with cheap labels + a little historical gold.</div>
     <div class="poster-cta">⤢ Open the full poster</div>
@@ -1106,7 +1173,7 @@ function posterCard() {
 
 /* ── Full academic poster (opens in a modal) ── */
 function posterModalHTML() {
-  const modeChip = mode === 'deployment' ? '🚀 Real-world deployment' : '🔬 Validation';
+  const modeChip = mode === 'deployment' ? ic('rocket')+' Real-world deployment' : ic('flask')+' Validation';
   return `<div class="apostr">
     <div class="apostr-head">
       <div class="apostr-badge">HERO</div>
@@ -1229,7 +1296,7 @@ function openTerm(key) {
 function openGlossary() {
   const items = Object.entries(GLOSSARY).filter(([k]) => !k.endsWith(' label') && !k.endsWith(' labels') || k==='silver labels' || k==='gold labels')
     .map(([k,v]) => `<div class="tb-item"><b>${esc(k)}</b> — ${esc(v)}</div>`).join('');
-  $('termBody').innerHTML = `<div class="tb-term">📖 Glossary</div><div class="tb-list">${items}</div>`;
+  $('termBody').innerHTML = `<div class="tb-term">${ic('book')} Glossary</div><div class="tb-list">${items}</div>`;
   $('termModal').hidden = false; document.body.style.overflow = 'hidden';
 }
 function closeTerm() { $('termModal').hidden = true; document.body.style.overflow = ''; }
@@ -1243,14 +1310,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('term
 let lastProtocolHtml = '';
 function protocolCard(ev) {
   lastProtocolHtml = mdToHtml(ev.markdown || '');
-  const box = add(curStep || 2, 'card result', `<div class="rtitle">✅ Evaluation protocol ready <button class="doc-open" id="docOpen">↗ Open protocol</button></div>
+  const box = add(curStep || 2, 'card result', `<div class="rtitle ok">${ic('check')} Evaluation protocol ready <button class="doc-open" id="docOpen">↗ Open protocol</button></div>
     <div class="desc">Saved to <code>${esc(ev.output)}</code> — the full protocol opened in a window; press <b>Esc</b> or ✕ to close it.</div>`);
   const btn = box.querySelector('#docOpen');
   if (btn) btn.addEventListener('click', openProtocol);
   openProtocol();   // auto-open
 }
 function openProtocol() {
-  $('protoBody').innerHTML = `<div class="proto-head"><div class="proto-badge">📄</div><div><div class="proto-title">Evaluation Protocol</div><div class="proto-sub">What we settled about your data and how HERO will evaluate it</div></div></div>${lastProtocolHtml}`;
+  $('protoBody').innerHTML = `<div class="proto-head"><div class="proto-badge">${ic('file')}</div><div><div class="proto-title">Evaluation Protocol</div><div class="proto-sub">What we settled about your data and how HERO will evaluate it</div></div></div>${lastProtocolHtml}`;
   $('protoModal').hidden = false; document.body.style.overflow = 'hidden';
 }
 function closeProtocol() { $('protoModal').hidden = true; document.body.style.overflow = ''; }
@@ -1270,13 +1337,13 @@ function examplesCard(ev) {
       <div class="exsub"><span class="exchip ${x.good?'good':'bad'}">${x.good?'good':'not good'}</span> ${x.countGood}/${x.countRatings} raters · ${esc(x.model.replace('MODEL_','M'))}</div>
     </div></div>`;
   }).join('');
-  add(curStep||1, 'card result exwrap', `<div class="rtitle">📸 What your data looks like — real examples</div>
+  add(curStep||1, 'card result exwrap', `<div class="rtitle ok">${ic('image')} What your data looks like — real examples</div>
     <div class="sub2">Each row is an <b>image + a machine caption</b>, rated by people for whether the caption is good. Across the dev split, <b>${goodPct}%</b> of captions were rated good (${ev.total.toLocaleString()} captions).</div>
     <div class="distbar"><div class="g" style="width:${goodPct}%">${goodPct>8?goodPct+'% good':''}</div><div class="b" style="width:${badPct}%">${badPct>8?badPct+'% not':''}</div></div>
     <div class="exgrid">${cards}</div>`);
 }
 function estimandCard(ev) {
-  add(curStep||1, 'card', `<div class="rtitle">🎯 What the estimand means for <i>this</i> dataset</div>
+  add(curStep||1, 'card', `<div class="rtitle">${ic('target')} What the estimand means for <i>this</i> dataset</div>
     <div class="md" style="font-size:14.5px">
       <p class="md-p">Now that your data is ready, here's the target in concrete terms:</p>
       <ul class="md-ul">
@@ -1292,7 +1359,7 @@ function estimandCard(ev) {
 /* ── HERO estimate + cost dashboard ── */
 function heroDemoCard(ev) {
   const row = (name, e, cls) => `<tr class="${cls||''}"><td class="m">${name}</td><td class="est">${p1(e)}</td><td class="est">${ciTxt(e)}</td></tr>`;
-  add(3, 'card result', `<div class="rtitle">📊 <span class="muhat">µ</span> = E[gold] · demo shaped like your data</div>
+  add(3, 'card result', `<div class="rtitle ok">${ic('chart')} <span class="muhat">µ</span> = E[gold] · demo shaped like your data</div>
     <table class="htable"><thead><tr><th>method</th><th>estimate</th><th>95% CI</th></tr></thead><tbody>
       ${row('Majority vote', ev.majorityVote)}
       ${row('HERO-1 (bias↓)', ev.hero1)}
@@ -1301,24 +1368,24 @@ function heroDemoCard(ev) {
     ${ev.muTrue!=null ? `<div class="sub2">True value <b>${(ev.muTrue*100).toFixed(1)}%</b> — majority vote is biased; HERO lands on it. ${ev.numLabelers} labelers calibrated from historical gold.</div>`:''}`);
 }
 function heroOidCard(ev) {
-  structureCard();
   headlineCard(ev);
   add(3, 'card tellscard', whatThisTellsYou(ev));
+  costDashboard(ev.budget, ev.mode);
+  structureCard();
   figuresCard(ev);
   reliabilityCard(ev);
   heroCompareCard();
   breakdownCard(ev);
-  costDashboard(ev.budget, ev.mode);
 }
 /* Labeler reliability — sensitivity α & specificity β calibrated from historical gold (HERO-draft style). */
 function reliabilityCard(ev) {
-  add(3, 'card', `<div class="rtitle">🎯 Label reliability — calibrated from historical gold</div>
+  add(3, 'card', `<div class="rtitle">${ic('target')} Label reliability — calibrated from historical gold</div>
     <div class="figs">
       <div class="fig"><div class="fig-h">Sensitivity α vs specificity β</div>${reliabilityScatterSVG(ev.rows)}</div>
       <div class="fig"><div class="fig-h">Per model (α green · β blue)</div>${reliabilityBarsSVG(ev.rows)}</div>
     </div>
     <div class="sub2"><b>Sensitivity α</b> = how often the cheap ${ev.cheapRaters}-rater score says “good” when the caption truly <i>is</i> good. <b>Specificity β</b> = how often it says “not good” when it truly isn't. HERO estimates these from historical gold to de-bias the cheap labels — closer to the ⭐ (top-right) = more reliable.</div>
-    <div class="caveat">⚠️ <b>Demo caveat:</b> OID has <b>no per-rater labeler IDs</b> (its human ratings are pre-aggregated), so this shows the <b>aggregated crowd</b> as a single labeler, calibrated separately per model. <b>True multi-labeler HERO</b> — many distinct labelers co-calibrated, each with its own α/β — needs data with a <code>labeler_id</code> column. Bring that and it works fully (run <code>npm run hero:table</code>, or use the bundled multi-labeler sample).</div>`);
+    <div class="caveat">${ic('alert')} <b>Demo caveat:</b> OID has <b>no per-rater labeler IDs</b> (its human ratings are pre-aggregated), so this shows the <b>aggregated crowd</b> as a single labeler, calibrated separately per model. <b>True multi-labeler HERO</b> — many distinct labelers co-calibrated, each with its own α/β — needs data with a <code>labeler_id</code> column. Bring that and it works fully (run <code>npm run hero:table</code>, or use the bundled multi-labeler sample).</div>`);
 }
 function reliabilityScatterSVG(rows) {
   const S=196, padL=42, padB=34, padT=14, padR=14, W=padL+S+padR, H=padT+S+padB, lo=0.4, hi=1.03;
@@ -1347,7 +1414,7 @@ function reliabilityBarsSVG(rows) {
 }
 /* HERO-1 vs HERO-2 — features and the bias↔variance tradeoff, spelled out. */
 function heroCompareCard() {
-  add(3, 'card', `<div class="rtitle">⚖️ HERO-1 vs HERO-2 — what each buys you</div>
+  add(3, 'card', `<div class="rtitle">${ic('scale')} HERO-1 vs HERO-2 — what each buys you</div>
     <div class="cmp2">
       <div class="cmp2col h1">
         <div class="cmp2h"><span class="cmp2tag">HERO-1</span> removes <b>bias</b></div>
@@ -1368,12 +1435,12 @@ function heroCompareCard() {
         </ul>
       </div>
     </div>
-    <div class="cmp2note">🔑 <b>The tradeoff:</b> HERO-1 buys <b>accuracy</b> (fixes bias); HERO-2 buys <b>precision</b> (shrinks the interval). Use HERO-1 whenever you have historical gold; add HERO-2 when you also have a useful covariate — it can only help, gracefully reducing to HERO-1 otherwise.</div>`);
+    <div class="cmp2note">${ic('key')} <b>The tradeoff:</b> HERO-1 buys <b>accuracy</b> (fixes bias); HERO-2 buys <b>precision</b> (shrinks the interval). Use HERO-1 whenever you have historical gold; add HERO-2 when you also have a useful covariate — it can only help, gracefully reducing to HERO-1 otherwise.</div>`);
 }
 /* Result figures: method comparison (with CIs) + how HERO moved the estimate. */
 function figuresCard(ev) {
   const pool = ev.pooled, showTruth = ev.mode !== 'deployment';
-  add(3, 'card', `<div class="rtitle">📈 Results at a glance</div>
+  add(3, 'card', `<div class="rtitle">${ic('trend')} Results at a glance</div>
     <div class="figs">
       <div class="fig"><div class="fig-h">Estimate by method (95% CI)</div>${methodsBarsSVG(pool, showTruth)}</div>
       <div class="fig"><div class="fig-h">CI width — how precise</div>${ciWidthSVG(pool)}</div>
@@ -1422,19 +1489,24 @@ function headlineCard(ev) {
   const pool = ev.pooled, e = pool.hero1, showTruth = ev.mode !== 'deployment';
   const anchors = [pool.naive.ci[0], pool.naive.ci[1], e.ci[0], e.ci[1]].concat(showTruth ? [pool.truth] : []);
   const domLo = Math.min(...anchors) - 0.02, domHi = Math.max(...anchors) + 0.02;
-  add(3, 'card headline', `
-    <div class="hl-top">
+  const savedLabel = ev.budget && ev.budget.savedPct != null
+    ? (ev.budget.savedPct >= 0.995 ? '99%+' : Math.round(ev.budget.savedPct * 100) + '%') : null;
+  const box = add(3, 'card headline arrival', `
+    <div class="hl-eyebrow">${ic('check')} HERO estimate — your result</div>
+    <div class="hl-hero">
       <div>
-        <div class="hl-label">HERO estimate · <span class="muhat">µ</span> = good-caption rate</div>
-        <div class="headnum">${p1(e)}</div>
-        <div class="hl-ci">95% CI ${ciTxt(e)}</div>
+        <div class="headnum"><span class="hl-count" data-to="${(e.estimate*100).toFixed(1)}">0.0</span>%</div>
+        <div class="hl-ci">95% CI ${ciTxt(e)} · <span class="muhat">µ</span> = the model's true good-caption rate</div>
       </div>
       <div class="hl-badges">
         <span class="hlb warn">naive&nbsp;<b>${p1(pool.naive)}</b></span>
         ${showTruth ? `<span class="hlb ok">truth&nbsp;<b>${p1({estimate:pool.truth})}</b></span>` : `<span class="hlb muted">no ground truth</span>`}
+        ${savedLabel != null ? `<span class="hlb save">${ic('coins')} ${savedLabel} less labeling cost</span>` : ''}
       </div>
     </div>
     ${headlineBarSVG(e, pool.naive, pool.truth, domLo, domHi, showTruth)}`);
+  const cnt = box.querySelector('.hl-count');
+  if (cnt) animateCountUp(cnt, parseFloat(cnt.dataset.to));
 }
 function whatThisTellsYou(ev) {
   const pool = ev.pooled, e = pool.hero1, showTruth = ev.mode !== 'deployment';
@@ -1448,7 +1520,7 @@ function whatThisTellsYou(ev) {
       : `<b>No ground truth was used</b> — the interval is your honest uncertainty for this unlabeled round.`,
     `Pooled over <b>${pool.curPairs.toLocaleString()}</b> captions, calibrated on <b>${(ev.goldPairs||0).toLocaleString()}</b> historical gold items.`,
   ];
-  return `<div class="tells"><div class="tells-h">📌 What this tells you</div><ul class="tells-ul">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  return `<div class="tells"><div class="tells-h">${ic('pin')} What this tells you</div><ul class="tells-ul">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
 }
 /* Secondary: per-model breakdown (separate targets), demoted below the headline. */
 function breakdownCard(ev) {
@@ -1456,7 +1528,7 @@ function breakdownCard(ev) {
   const rows = ev.rows.map(r =>
     `<tr><td class="m">${esc(r.model)}</td>${showTruth ? `<td class="est">${p1({estimate:r.truth})}</td>` : ''}<td class="est" style="color:var(--warn)">${p1({estimate:r.naiveCheap})}</td>
       <td class="est" style="color:var(--s3)">${p1(r.hero1)}<div class="desc">${ciTxt(r.hero1)}</div></td></tr>`).join('');
-  add(3, 'card', `<div class="rtitle">🔎 By model <span class="tagi">optional breakdown · separate targets</span></div>
+  add(3, 'card', `<div class="rtitle">${ic('search')} By model <span class="tagi">optional breakdown · separate targets</span></div>
     <table class="htable"><thead><tr><th>model</th>${showTruth ? '<th>truth</th>' : ''}<th>naive</th><th>HERO (95% CI)</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="plot">${forestPlotSVG(ev.rows, showTruth)}</div>
     <div class="legend"><span><i class="dot" style="background:var(--s3)"></i>HERO ● + 95% CI</span><span><i class="dot" style="background:var(--panel);border:2px solid var(--warn)"></i>naive (cheap)</span>${showTruth ? '<span><i class="tick" style="background:var(--ok)"></i>truth</span>' : ''}</div>
@@ -1479,11 +1551,11 @@ function headlineBarSVG(hero, naive, truth, lo, hi, showTruth=true) {
 function costDashboard(b, mode) {
   const maxCost = Math.max(b.humanOnlyCost, 1);
   const w = (cost) => Math.max(3, cost / maxCost * 100);
-  add(3, 'card bud', `<div class="rtitle">💰 Cost for this round — human-only vs HERO</div>
+  add(3, 'card bud', `<div class="rtitle">${ic('coins')} Cost for this round — human-only vs HERO</div>
     <div class="bud-hero">
       <div class="bud-save">
         <div class="bud-save-n">${money(b.saved)}</div>
-        <div class="bud-save-l">saved on this round · <b>${(b.savedPct*100).toFixed(0)}% less</b> than paying humans to label it</div>
+        <div class="bud-save-l">saved on this round · <b>${b.savedPct >= 0.995 ? '99%+' : (b.savedPct*100).toFixed(0)+'%'} less</b> than paying humans to label it</div>
       </div>
       <div class="bud-cmp">
         <div class="bcrow"><span class="bck">Human-only</span><div class="bctrack"><div class="bcbar warn" style="width:${w(b.humanOnlyCost)}%"></div></div><span class="bcv">${money(b.humanOnlyCost)}</span></div>
@@ -1507,17 +1579,17 @@ function costDashboard(b, mode) {
 function onEvent(ev) {
   if (ev.type === 'phase') { setPhase(ev.step); return; }
   const step = curStep || 1;
-  if (ev.type === 'report' || ev.type === 'thought') add(step, 'step md', `<span class="md-ic">${ev.type==='report'?'📋':'💬'}</span><div class="md">${mdToHtml(ev.text)}</div>`);
-  else if (ev.type === 'tool-call') add(step, 'step tool', '🔧 <code>' + esc(ev.name) + '</code>');
+  if (ev.type === 'report' || ev.type === 'thought') add(step, 'step md', `<span class="md-ic">${ev.type==='report'?ic('file'):ic('message')}</span><div class="md">${mdToHtml(ev.text)}</div>`);
+  else if (ev.type === 'tool-call') add(step, 'step tool', ic('wrench') + ' <code>' + esc(ev.name) + '</code>');
   else if (ev.type === 'note') add(step, 'step note', 'ℹ ' + esc(ev.text));
   else if (ev.type === 'examples') examplesCard(ev);
   else if (ev.type === 'estimand-explain') estimandCard(ev);
-  else if (ev.type === 'gate') { const box = add(step, 'card gate', `<div class="gate-q">🚦 ${esc(ev.question)}</div>`); const row = document.createElement('div'); row.className='gate-row'; ev.options.forEach((o,i)=>{ const b=document.createElement('button'); if(i===0) b.className='go'; b.textContent=o.label; b.addEventListener('click',()=>answer(o.label, box)); row.appendChild(b); }); box.appendChild(row); }
-  else if (ev.type === 'decision') { const box = add(step, 'card ask', `<div class="qh">🧑‍⚖️ ${esc(ev.question)}</div>`); options(box, ev.options, (l)=>answer(l,box)); if (/how many pairs/i.test(ev.question)) addCustomCount(box); }
-  else if (ev.type === 'question') { const prog = ev.total ? `<span class="qprog">Question ${ev.number} of ${ev.total}</span>` : ''; const box = add(step, 'card q', `<div class="qh">❓ <span class="num">Q${ev.number}</span> · ${esc(ev.title)} ${prog}</div><div class="qq">${glossarize(ev.question)}</div>`); options(box, ev.options, (l)=>answer(l,box), true); }
+  else if (ev.type === 'gate') { const box = add(step, 'card gate', `<div class="gate-q">${ic('flag')} ${esc(ev.question)}</div>`); const row = document.createElement('div'); row.className='gate-row'; ev.options.forEach((o,i)=>{ const b=document.createElement('button'); if(i===0) b.className='go'; b.textContent=o.label; b.addEventListener('click',()=>answer(o.label, box)); row.appendChild(b); }); box.appendChild(row); }
+  else if (ev.type === 'decision') { const box = add(step, 'card ask', `<div class="qh">${ic('scale')} ${esc(ev.question)}</div>`); options(box, ev.options, (l)=>answer(l,box)); if (/how many pairs/i.test(ev.question)) addCustomCount(box); }
+  else if (ev.type === 'question') { const prog = ev.total ? `<span class="qprog">Question ${ev.number} of ${ev.total}</span>` : ''; const box = add(step, 'card q', `<div class="qh">${ic('help')} <span class="num">Q${ev.number}</span> · ${esc(ev.title)} ${prog}</div><div class="qq">${glossarize(ev.question)}</div>`); options(box, ev.options, (l)=>answer(l,box), true); }
   else if (ev.type === 'result') {
     const rows = (ev.sample||[]).map(r => `<tr><td>${esc(r.text||'—')}</td><td>${chip(r.silverLabel||'—')}</td><td>${chip(r.humanLabel||'—')}</td></tr>`).join('');
-    add(step, 'card result', `<div class="rtitle">✅ Extracted ${ev.pairs} pairs — ${ev.withSilver} silver, ${ev.withHuman} human</div>
+    add(step, 'card result', `<div class="rtitle ok">${ic('check')} Extracted ${ev.pairs} pairs — ${ev.withSilver} silver, ${ev.withHuman} human</div>
       <div class="desc"><code>${esc(ev.output)}</code></div>
       <table><thead><tr><th>text</th><th>silver</th><th>human</th></tr></thead><tbody>${rows}</tbody></table>`);
   }
@@ -1526,12 +1598,12 @@ function onEvent(ev) {
   else if (ev.type === 'hero-oid-result') heroOidCard(ev);
   else if (ev.type === 'done') {
     finishAll();
-    const deployBtn = mode === 'validation' ? `<button class="deploybtn" id="toDeploy">🚀 Proceed to deployment mode — estimate a round with no ground truth ▸</button>` : '';
-    $('finalMsg').innerHTML = `<div class="done-final">✅ Workflow complete — dataset · protocol · HERO estimate + budget are ready</div>${deployBtn}`;
+    const deployBtn = mode === 'validation' ? `<button class="deploybtn" id="toDeploy">${ic('rocket')} Proceed to deployment mode — estimate a round with no ground truth ▸</button>` : '';
+    $('finalMsg').innerHTML = `<div class="done-final">${ic('check')} Workflow complete — dataset · protocol · HERO estimate + budget are ready</div>${deployBtn}`;
     const db = $('toDeploy'); if (db) db.addEventListener('click', proceedToDeployment);
     es && es.close(); $('run').disabled = false;
   }
-  else if (ev.type === 'error') { running = false; clearBrewing(); add(curStep||1, 'step err', '⚠ ' + esc(ev.message)); es && es.close(); $('run').disabled = false; }
+  else if (ev.type === 'error') { running = false; clearBrewing(); add(curStep||1, 'step err', ic('alert') + ' ' + esc(ev.message)); es && es.close(); $('run').disabled = false; }
   // Keep the "brewing…" indicator pinned below the latest content while the agent works.
   if (ev.type === 'decision' || ev.type === 'question') { awaitingUser = true; clearBrewing(); }
   else if (ev.type !== 'phase' && ev.type !== 'done' && ev.type !== 'error') ensureBrewing(curStep);
@@ -1568,7 +1640,7 @@ async function run() {
 
   // Success → move from the landing page into the 3-step workflow.
   showWorkflow();
-  $('wfMode').textContent = (mode === 'deployment' ? '🚀 Real-world deployment' : '🔬 Validation') + (data.mock ? ' · mock' : '');
+  $('wfMode').innerHTML = (mode === 'deployment' ? ic('rocket')+' Real-world deployment' : ic('flask')+' Validation') + (data.mock ? ' · mock' : '');
   $('finalMsg').innerHTML = ''; awaitingUser = false; clearBrewing(); resetBodies();
   for (let s=1;s<=3;s++){ const col=$('col'+s); col.classList.remove('active','done'); const pill=$('pill'+s); pill.className='pill'; pill.textContent='Pending'; }
   $('rail').style.width = '0%';
@@ -1582,6 +1654,7 @@ async function run() {
 $('run').addEventListener('click', run);
 // Render the persistent scaffolding immediately (poster, purpose blocks, hint),
 // independent of the config fetch, so the HERO poster is always visible.
+hydrateIcons();
 updateHint(); resetBodies(); posterCard();
 loadConfig();
 

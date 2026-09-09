@@ -7,15 +7,15 @@
 
 ## What we understand about this evaluation
 
-- **What we want to estimate:** (not settled)
-- **Silver labels:** (not settled)
-- **Gold labels:** (not settled)
-- **Main estimation concern:** (not settled)
-- **Item features / covariates:** (not settled)
-- **Historical rounds:** (not settled)
+- **What we want to estimate:** the rate of "1"
+- **Silver labels:** multiple labelers, reliability varies
+- **Gold labels:** the trusted reference — but scarce
+- **Main estimation concern:** both — bias and precision
+- **Item features / covariates:** yes, we have features
+- **Historical rounds:** yes, historical rounds exist
 
 ## Dataset facts
 
-- items: 500 · with a silver label: 500 · with a gold label: 500
-- silver values: MODEL_0, MODEL_2, MODEL_3, MODEL_1 · gold values: good, not-good
-- current silver–gold agreement (where both exist): 0/500 (0%)
+- items: 7150 · with a silver label: 7150 · with a gold label: 7150
+- silver values: MODEL_0, MODEL_2, MODEL_3, MODEL_1 · gold values: 1, 0.375, 0.5, 0.625, 0.75, 0.875, 0.25, 0.125
+- current silver–gold agreement (where both exist): 0/7150 (0%)
