@@ -2,11 +2,17 @@
 
 # HERO Eval Agent
 
+**Accepted at NeurIPS 2026.**
+
+[Paper](https://arxiv.org/abs/2606.29784) |
+[NeurIPS Poster](https://neurips.cc/virtual/2026/loc/atlanta/poster/139720)
+
 ### From human ratings to statistically principled model evaluation
 
 HERO Eval Agent is an interactive research-software prototype for **History-Enhanced RObust Model Evaluation (HERO)**. It guides a benchmark through data preparation, a short evaluation-design interview, and a HERO estimate with uncertainty and cost diagnostics.
 
 <p>
+  <a href="https://neurips.cc/virtual/2026/loc/atlanta/poster/139720"><img alt="NeurIPS 2026" src="https://img.shields.io/badge/NeurIPS-2026-7650AD"></a>
   <a href="https://arxiv.org/abs/2606.29784"><img alt="Paper: arXiv 2606.29784" src="https://img.shields.io/badge/paper-arXiv%3A2606.29784-b31b1b"></a>
   <a href="dsh-model-eval/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111827"></a>
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933">
