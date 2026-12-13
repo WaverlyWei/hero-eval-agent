@@ -59,7 +59,7 @@ npm run workflow
 
 1. Choose **Validation**.
 2. Click **Proceed with the Open Images data in this repository**.
-3. Turn on **Mock** for a free local run, or paste a DeepSeek API key on the landing page.
+3. Turn on **Mock** for a free local run, or paste an API key on the landing page.
 4. Click **Start workflow**.
 
 Mock mode runs the workflow without API cost; the generated files and estimates are still written locally. A pasted API key is kept in memory for that run only and is not written to `.env`, Git, or the repository.
